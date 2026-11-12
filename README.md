@@ -57,8 +57,21 @@ npm run app:assets    # 앱 아이콘·스플래시 다시 만들기 (scripts/ma
 | 이름 | 쓰는 곳 | 용도 |
 | --- | --- | --- |
 | `VITE_GOOGLE_CLIENT_ID` | 브라우저 | 구글 로그인 버튼 활성화. OAuth 클라이언트의 승인된 원본에 `http://localhost:5180` 추가 필요 |
-| `ANTHROPIC_API_KEY` | 서버(vite dev/preview)만 | 인바디 결과지 사진 판독. 브라우저 번들에 포함되지 않음 |
+| `VITE_INBODY_READER` | 브라우저 | 사진 판독 엔진. 비우면 기기 안 글자 인식(OCR), `claude` 면 서버의 Claude 비전(현재 꺼 둠) |
+| `ANTHROPIC_API_KEY` | 서버(vite dev/preview)만 | Claude 비전 판독용(`VITE_INBODY_READER=claude` 일 때). 브라우저 번들에 포함되지 않음 |
 | `VITE_API_BASE` | 앱 빌드 | 앱에서 쓸 판독 서버 주소. 웹은 비워 두면 같은 출처(`/api`) 사용 |
+
+## 인바디 사진 판독
+
+기본은 **기기 안에서 도는 글자 인식(OCR)** 입니다. 서버·API 키가 필요 없고, 사진은 기기 밖으로 나가지 않으며, 앱에서는 인터넷 없이도 동작합니다.
+
+1. `src/lib/ocr/engine.ts`: 사진을 흑백으로 바꾸고 적응형 이진화(그림자·누런 종이·잡티 제거)를 한 뒤 tesseract.js(한글+영문)로 단어와 위치를 읽습니다.
+2. `src/lib/ocr/parseSheet.ts`: 단어를 행으로 묶고 항목 이름(체중·Weight 등) 오른쪽의 측정값을 고릅니다. 괄호 안 정상 범위, 그래프 눈금 숫자, 적정체중·체중조절 같은 다른 항목은 건너뜁니다.
+3. `src/lib/inbodyFields.ts`의 `decideApply`가 항목끼리 맞는지 검사해 바로 저장할지 정합니다.
+
+엔진 파일과 한글 데이터(약 16MB)는 `scripts/copy-ocr-assets.mjs`가 `npm run dev`·`build` 전에 `public/ocr`로 복사합니다(git 제외). `scripts/ocr-sample-sheet.js`는 결과지 비슷한 시험용 이미지를 만드는 개발 도구입니다.
+
+Claude 비전 판독(`server/inbodyReader.ts`)은 코드를 남겨 두고 꺼 두었습니다. 켜려면 `.env`에 `VITE_INBODY_READER=claude`와 `ANTHROPIC_API_KEY`를 넣습니다.
 
 ## 서버 구성
 
@@ -102,12 +115,13 @@ public/               manifest, 서비스 워커, 아이콘
 
 ## 알려진 문제와 한계
 
-- **사진 판독은 dev/preview 서버에서만 동작합니다.** `dist/`를 정적 호스팅하면 `/api/inbody/read`가 없어 수동 입력만 됩니다. 배포하려면 `readInBodyImage()`를 서버리스 함수 등으로 옮겨야 합니다.
+- **Claude 비전 판독(꺼 둠)은 dev/preview 서버에서만 동작합니다.** `dist/`를 정적 호스팅하면 `/api/inbody/read`가 없어 수동 입력만 됩니다. 배포하려면 `readInBodyImage()`를 서버리스 함수 등으로 옮겨야 합니다.
 - **사진 판독 API 호출은 실제 키로 검증된 기록이 없습니다.** `server-side-fallback-2026-07-01` 베타와 `fallbacks` 옵션이 현재 API에서 유효한지 확인이 필요합니다.
 - **비교 기준치는 실제 사용자 평균이 아닌 추정 참고치입니다**(`src/lib/cohort.ts`, 화면에 표시됨).
 - **데이터는 기기 한 대의 localStorage에만 있습니다.** 기기 간 동기화가 없고, 브라우저 데이터를 지우면 사라집니다(설정에서 백업 내보내기·가져오기 가능).
 - **앱에서는 구글 로그인이 꺼집니다.** 구글 웹 로그인은 앱 웹뷰에서 막히므로, 앱용으로는 네이티브 로그인 플러그인이 필요합니다.
-- **앱의 사진 판독에는 배포된 서버가 필요합니다.** `VITE_API_BASE`를 넣고, 서버가 앱 출처의 요청(CORS)을 허용해야 합니다.
+- **기본 사진 판독(OCR)은 Claude 비전보다 덜 정확합니다.** 시험용 결과지 이미지에서 깨끗한 인쇄본은 12개 항목을 모두, 기울고 흐린 사진은 8–11개를 읽었고 읽은 값은 모두 맞았습니다. 실제 결과지 사진으로는 아직 검증하지 않았습니다. 못 읽은 값이 있으면 저장하지 않고 입력 칸만 채웁니다.
+- **앱에서 Claude 비전을 쓰려면 배포된 서버가 필요합니다.** `VITE_API_BASE`를 넣고, 서버가 앱 출처의 요청(CORS)을 허용해야 합니다.
 - **구글 ID 토큰을 서버에서 검증하지 않습니다.** 브라우저에서 디코드해 표시용으로만 씁니다. 서버 저장을 붙이면 반드시 서버 검증이 필요합니다.
 - 테스트는 `src/lib` 로직만 다룹니다(화면·서버 미들웨어 테스트 없음).
 - typescript-eslint가 아직 TypeScript 7을 지원하지 않아 린터는 oxlint를 씁니다.

@@ -4,7 +4,7 @@ import { Card, Field, NumberInput, Segmented, Stat, StatusChip, num, type Tone }
 import { FAT_LEVEL_TEXT, MUSCLE_LEVEL_TEXT, NORMAL_RANGE, PBF_RANGE, SHAPE_TEXT, pbfOf, validateInBody, type BodyAnalysis } from '../lib/body';
 import { useDerived } from '../lib/derived';
 import { fix1, fmt, isoDate, longDate, signed, uid } from '../lib/format';
-import { readInBodyPhoto, sheetToValues, type SheetResult } from '../lib/inbodyPhoto';
+import { READER_ENGINE, readInBodyPhoto, sheetToValues, type SheetResult } from '../lib/inbodyPhoto';
 import { FIELD, SECTIONS, consistencyIssues, decideApply, fillDerived, outOfRange, recordToValues, valuesToRecord, type FieldKey, type FieldValues } from '../lib/inbodyFields';
 import { actions } from '../lib/store';
 import type { InBodyRecord, Profile } from '../lib/types';
@@ -163,6 +163,7 @@ interface PhotoOutcome {
 /** 결과지 사진·인바디 앱 스크린샷을 읽어, 값이 맞으면 곧바로 저장한다. */
 function PhotoImport({ profile, records, onOutcome }: { profile: Profile; records: InBodyRecord[]; onOutcome: (o: PhotoOutcome) => void }) {
   const [reading, setReading] = useState(false);
+  const [progress, setProgress] = useState('');
   const [error, setError] = useState('');
   const cameraRef = useRef<HTMLInputElement | null>(null);
   const pickRef = useRef<HTMLInputElement | null>(null);
@@ -171,13 +172,17 @@ function PhotoImport({ profile, records, onOutcome }: { profile: Profile; record
     if (!file) return;
     setError('');
     setReading(true);
+    setProgress('사진 준비 중');
     try {
-      const sheet = await readInBodyPhoto(file);
+      const sheet = await readInBodyPhoto(file, (stage, ratio) =>
+        setProgress(stage === 'loading' ? '글자 인식 준비 중 (처음 한 번만 몇 초 걸립니다)' : `읽는 중 ${Math.round(ratio * 100)}%`),
+      );
       onOutcome(applySheet(sheet, profile, records));
     } catch (e) {
       setError(e instanceof Error ? e.message : '사진 판독에 실패했습니다.');
     } finally {
       setReading(false);
+      setProgress('');
       input.value = '';
     }
   };
@@ -194,12 +199,18 @@ function PhotoImport({ profile, records, onOutcome }: { profile: Profile; record
           스크린샷·사진 선택
         </button>
       </div>
+      {reading && progress && (
+        <p className="small dim" style={{ marginTop: 10 }} aria-live="polite">
+          {progress}
+        </p>
+      )}
       {error && (
         <div className="notice error" style={{ marginTop: 10 }}>
           {error}
         </div>
       )}
       <p className="tiny muted" style={{ marginTop: 8 }}>
+        {READER_ENGINE === 'ocr' ? '사진은 기기 안에서만 읽고 어디로도 보내지 않습니다. ' : ''}
         결과지 전체가 반듯하게 나오게 찍으세요. 항목끼리 맞지 않거나 핵심 수치를 못 읽으면 저장하지 않고 입력 칸에 채워 둡니다.
       </p>
     </Card>
