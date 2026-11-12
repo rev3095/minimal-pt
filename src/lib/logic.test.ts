@@ -140,11 +140,11 @@ describe('인바디 결과지 입력·판독', () => {
     const d = decideApply(sheet);
     expect(d.ok).toBe(true);
     expect(d.problems).toEqual([]);
-    const rec = valuesToRecord(d.values)!;
-    expect(rec.weight).toBe(76);
-    expect(rec.bmr).toBe(1696);
-    expect(rec.details?.leanTrunk).toBe(25.1);
-    expect(recordToValues({ id: 'a', date: '2026-01-01', source: 'photo', ...rec })).toMatchObject(sheet);
+    const saved = valuesToRecord(d.values)!;
+    expect(saved.weight).toBe(76);
+    expect(saved.bmr).toBe(1696);
+    expect(saved.details?.leanTrunk).toBe(25.1);
+    expect(recordToValues({ id: 'a', date: '2026-01-01', source: 'photo', ...saved })).toMatchObject(sheet);
   });
 
   it('숫자 하나를 잘못 읽어 합이 안 맞으면 저장하지 않는다', () => {
