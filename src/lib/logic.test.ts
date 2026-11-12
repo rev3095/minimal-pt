@@ -4,6 +4,7 @@ import { getCohort, percentileBelow, topPercent } from './cohort';
 import { demoData } from './demo';
 import { countSets, evaluateRoutine } from './evaluate';
 import { backupJson, mergeData, parseBackup } from './backup';
+import { ALL_REMINDER_IDS, defaultDays, planReminders, reminderText } from './reminders';
 import { EXERCISES, exerciseById } from './exercises';
 import { GUIDES, alternativesFor, guideOf } from './guides';
 import { PLAN_COUNT, dayPlan, macroSplit, proteinPerMeal } from './nutrition';
@@ -126,6 +127,28 @@ describe('식단', () => {
     const m = macroSplit(2000, 150);
     expect(m.fatG * 9 / 2000).toBeCloseTo(0.25, 1);
     expect(m.proteinG * 4 + m.fatG * 9 + m.carbG * 4).toBeCloseTo(2000, -1);
+  });
+});
+
+describe('운동 알림', () => {
+  it('주당 일수만큼 기본 요일을 고르고, 연달아 몰리지 않게 띄운다', () => {
+    for (let n = 1; n <= 7; n++) expect(defaultDays(n).length).toBe(n);
+    expect(defaultDays(3)).toEqual([1, 3, 5]);
+  });
+
+  it('요일마다 고정 id 로 매주 알림을 만들고, Capacitor 요일(1=일)로 바꾼다', () => {
+    const plan = planReminders({ enabled: true, days: [5, 1, 1, 0], time: '07:30' }, '상·하체 4일');
+    expect(plan.map((p) => p.weekday)).toEqual([1, 2, 6]);
+    expect(plan.every((p) => p.hour === 7 && p.minute === 30)).toBe(true);
+    expect(new Set(plan.map((p) => p.id)).size).toBe(3);
+    expect(plan.every((p) => ALL_REMINDER_IDS.includes(p.id))).toBe(true);
+    expect(plan[0]!.body).toContain('상·하체 4일');
+  });
+
+  it('꺼져 있거나 시각이 잘못되면 알림을 만들지 않는다', () => {
+    expect(planReminders({ enabled: false, days: [1], time: '07:30' })).toEqual([]);
+    expect(planReminders({ enabled: true, days: [1], time: '25:00' })).toEqual([]);
+    expect(reminderText({ enabled: true, days: [5, 1, 3], time: '19:00' })).toBe('월·수·금 19:00');
   });
 });
 

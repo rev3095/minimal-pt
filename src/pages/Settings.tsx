@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ProfileForm } from '../components/ProfileForm';
-import { Card } from '../components/ui';
+import { Card, Segmented } from '../components/ui';
 import { googleSignOut } from '../lib/auth';
 import { isoDate } from '../lib/format';
 import { go } from '../lib/router';
@@ -8,6 +8,70 @@ import { actions, getState, useStore } from '../lib/store';
 import { backupJson, mergeData, parseBackup, type ParsedBackup } from '../lib/backup';
 import { saveTextFile } from '../lib/fileSave';
 import { isNativeApp } from '../lib/platform';
+import { WEEKDAY_LABEL, applyReminders, loadSettings, reminderText, saveSettings, type ReminderSettings, type Weekday } from '../lib/reminders';
+
+/** 운동 알림: 앱에서만 켤 수 있다. 바꿀 때마다 기기 알림을 다시 건다. */
+function RemindersCard({ daysPerWeek, routineName }: { daysPerWeek: number; routineName?: string }) {
+  const [s, setS] = useState<ReminderSettings>(() => loadSettings(daysPerWeek));
+  const [msg, setMsg] = useState('');
+
+  if (!isNativeApp) {
+    return (
+      <Card title="운동 알림">
+        <p className="small dim">운동하는 요일에 알림을 받으려면 안드로이드·iOS 앱을 쓰세요. 웹은 앱을 닫으면 알림을 보낼 수 없습니다.</p>
+      </Card>
+    );
+  }
+
+  const update = async (next: ReminderSettings) => {
+    setS(next);
+    saveSettings(next);
+    try {
+      const r = await applyReminders(next, routineName);
+      setMsg(
+        r === 'denied'
+          ? '알림 권한이 꺼져 있습니다. 휴대폰 설정 → 앱 → Minimal PT → 알림에서 켜 주세요.'
+          : r === 'scheduled'
+            ? `${reminderText(next)}에 알려 드립니다.`
+            : '알림을 껐습니다.',
+      );
+    } catch (e) {
+      setMsg(`알림을 설정하지 못했습니다: ${(e as Error).message}`);
+    }
+  };
+
+  const toggleDay = (d: Weekday) => update({ ...s, days: s.days.includes(d) ? s.days.filter((x) => x !== d) : [...s.days, d] });
+
+  return (
+    <Card title="운동 알림" sub={reminderText(s)}>
+      <Segmented
+        value={s.enabled ? 'on' : 'off'}
+        label="운동 알림 켜기"
+        onChange={(v) => update({ ...s, enabled: v === 'on' })}
+        options={[
+          { value: 'off', label: '끔' },
+          { value: 'on', label: '켬' },
+        ]}
+      />
+      {s.enabled && (
+        <div className="stack" style={{ gap: 10, marginTop: 12 }}>
+          <div className="row wrap" style={{ gap: 6 }} role="group" aria-label="알림 요일">
+            {WEEKDAY_LABEL.map((label, d) => (
+              <button key={label} type="button" className={`chip ${s.days.includes(d as Weekday) ? 'solid' : ''}`} style={{ cursor: 'pointer', minWidth: 40, justifyContent: 'center' }} aria-pressed={s.days.includes(d as Weekday)} onClick={() => toggleDay(d as Weekday)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <label className="field">
+            <span>시각</span>
+            <input className="input" type="time" value={s.time} onChange={(e) => e.target.value && update({ ...s, time: e.target.value })} />
+          </label>
+        </div>
+      )}
+      {msg && <p className="tiny muted" style={{ marginTop: 8 }}>{msg}</p>}
+    </Card>
+  );
+}
 
 /** 백업 파일 가져오기: 파일을 고르면 내용을 먼저 보여 주고, 합치기/덮어쓰기를 고른다. */
 function ImportBackup() {
@@ -104,7 +168,8 @@ export default function Settings() {
         </Card>
 
         <div className="stack">
-          <Card title="데이터" sub={`인바디 ${data.inbody.length}건 · 운동 기록 ${data.logs.length}건 · 이 기기에만 저장됨`}>
+          <RemindersCard daysPerWeek={data.profile?.daysPerWeek ?? 3} routineName={data.routine?.name} />
+          <Card title="데이터"sub={`인바디 ${data.inbody.length}건 · 운동 기록 ${data.logs.length}건 · 이 기기에만 저장됨`}>
             <div className="stack" style={{ gap: 8 }}>
               <button className="btn block" onClick={exportJson}>
                 내 데이터 내보내기 (JSON)
