@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Logo } from '../components/ui';
 import { googleEnabled, localAccount, mountGoogleButton } from '../lib/auth';
+import { isNativeApp } from '../lib/platform';
 import { actions } from '../lib/store';
 
 export default function Login() {
@@ -49,14 +50,14 @@ export default function Login() {
           </div>
         ) : (
           <button className="btn block" type="button" disabled title="VITE_GOOGLE_CLIENT_ID 설정 후 활성화됩니다">
-            Google 계정으로 계속 (설정 필요)
+            {isNativeApp ? 'Google 로그인은 앱에서 준비 중입니다' : 'Google 계정으로 계속 (설정 필요)'}
           </button>
         )}
         <button className="btn ghost block" type="button" onClick={actions.signInDemo}>
           샘플 데이터로 둘러보기
         </button>
 
-        <p className="tiny muted">임시 버전입니다. 모든 기록은 이 기기의 브라우저에만 저장되며 서버로 전송되지 않습니다.</p>
+        <p className="tiny muted">임시 버전입니다. 모든 기록은 {isNativeApp ? '이 기기' : '이 기기의 브라우저'}에만 저장되며 서버로 전송되지 않습니다.</p>
       </div>
     </div>
   );
