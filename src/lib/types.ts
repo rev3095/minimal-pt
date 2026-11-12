@@ -1,0 +1,105 @@
+export type Sex = 'male' | 'female';
+export type Level = 'beginner' | 'intermediate' | 'advanced';
+export type Goal = 'cut' | 'recomp' | 'bulk' | 'maintain';
+export type Equipment = 'gym' | 'home';
+
+export type Muscle =
+  | 'chest'
+  | 'back'
+  | 'shoulders'
+  | 'biceps'
+  | 'triceps'
+  | 'quads'
+  | 'hamstrings'
+  | 'glutes'
+  | 'calves'
+  | 'core';
+
+export interface Account {
+  id: string;
+  name: string;
+  email?: string;
+  picture?: string;
+  provider: 'local' | 'google';
+}
+
+export interface Profile {
+  sex: Sex;
+  birthYear: number;
+  heightCm: number;
+  level: Level;
+  daysPerWeek: number;
+  equipment: Equipment;
+  /** 사용자가 직접 고른 목표. 없으면 인바디 분석이 정한 목표를 쓴다. */
+  goalOverride?: Goal;
+}
+
+export interface InBodyRecord {
+  id: string;
+  /** YYYY-MM-DD */
+  date: string;
+  weight: number;
+  /** 골격근량 kg */
+  smm: number;
+  /** 체지방량 kg */
+  fatMass: number;
+  bmr?: number;
+  visceral?: number;
+  score?: number;
+  source: 'manual' | 'photo' | 'demo';
+}
+
+export interface RoutineExercise {
+  exerciseId: string;
+  sets: number;
+  reps: [number, number];
+}
+
+export interface RoutineDay {
+  id: string;
+  name: string;
+  exercises: RoutineExercise[];
+}
+
+export interface Routine {
+  programId: string;
+  name: string;
+  days: RoutineDay[];
+  /** 주당 유산소 처방 */
+  cardio: { sessions: number; minutes: number };
+  startedAt: string;
+}
+
+export interface LoggedSet {
+  weight: number;
+  reps: number;
+}
+
+export interface LoggedExercise {
+  exerciseId: string;
+  sets: LoggedSet[];
+}
+
+export interface WorkoutLog {
+  id: string;
+  date: string;
+  dayName: string;
+  exercises: LoggedExercise[];
+}
+
+/** 진행 중인 운동. 새로고침해도 남도록 저장한다. 입력 중인 값은 문자열로 둔다. */
+export interface WorkoutDraft {
+  date: string;
+  dayName: string;
+  exercises: { exerciseId: string; target: string; sets: { weight: string; reps: string }[] }[];
+}
+
+export interface UserData {
+  profile: Profile | null;
+  inbody: InBodyRecord[];
+  routine: Routine | null;
+  logs: WorkoutLog[];
+  draft: WorkoutDraft | null;
+}
+
+export const emptyData = (): UserData => ({ profile: null, inbody: [], routine: null, logs: [], draft: null });

@@ -1,0 +1,150 @@
+import { useMemo } from 'react';
+import { Card, Empty, Stat } from '../components/ui';
+import { SHAPE_TEXT, pbfOf } from '../lib/body';
+import { useDerived } from '../lib/derived';
+import { evaluateRoutine } from '../lib/evaluate';
+import { exerciseName, prescription } from '../lib/exercises';
+import { GOAL_DESC, GOAL_LABEL, fix1, isoDate, longDate, signed, weekStart } from '../lib/format';
+import { go } from '../lib/router';
+import { nextDayIndex, startDraft } from '../lib/session';
+import { actions } from '../lib/store';
+import { weeklyStats } from '../lib/training';
+
+export default function Home() {
+  const { account, data, profile, latest, previous, analysis, age, goal } = useDerived();
+  const routine = data.routine;
+  const evaluation = useMemo(() => (routine && profile ? evaluateRoutine(routine, profile.level, goal, age) : null), [routine, profile, goal, age]);
+  const week = useMemo(() => weeklyStats(data.logs, 1)[0]!, [data.logs]);
+
+  if (!latest || !analysis) {
+    return (
+      <>
+        <div className="page-head">
+          <div>
+            <h1>{account?.name}님, 반갑습니다</h1>
+            <p>인바디 수치부터 입력해 주세요.</p>
+          </div>
+        </div>
+        <Empty
+          title="인바디 기록이 없습니다"
+          desc="체중·골격근량·체지방량 세 가지만 있으면 체형을 분석하고 맞는 루틴을 추천합니다."
+          action={
+            <a className="btn primary" href="#/inbody">
+              인바디 입력하기
+            </a>
+          }
+        />
+      </>
+    );
+  }
+
+  const nextIdx = routine ? nextDayIndex(routine, data.logs) : 0;
+  const nextDay = routine?.days[nextIdx];
+  const today = isoDate();
+  const doneToday = data.logs.some((l) => l.date === today);
+  const dW = previous ? latest.weight - previous.weight : null;
+  const dS = previous ? latest.smm - previous.smm : null;
+  const dP = previous ? pbfOf(latest) - pbfOf(previous) : null;
+  const wantLoss = goal === 'cut' || goal === 'recomp';
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>{account?.name}님의 오늘</h1>
+          <p>최근 측정 {longDate(latest.date)}</p>
+        </div>
+      </div>
+
+      <div className="cols">
+        <div className="stack">
+          <Card>
+            <div className="row between" style={{ alignItems: 'flex-start' }}>
+              <div>
+                <div className="tiny muted">현재 목표</div>
+                <div className="title-lg">{GOAL_LABEL[goal]}</div>
+                <p className="small dim">{GOAL_DESC[goal]}</p>
+              </div>
+              <span className="chip">{SHAPE_TEXT[analysis.shape].title}</span>
+            </div>
+            <hr className="hr" />
+            <div className="stats">
+              <Stat label="체중" value={fix1(latest.weight)} unit="kg" delta={dW === null ? '첫 측정' : `${signed(dW)} kg`} />
+              <Stat label="골격근량" value={fix1(latest.smm)} unit="kg" delta={dS === null ? '첫 측정' : `${signed(dS)} kg`} tone={dS ? (dS > 0 ? 'good' : 'bad') : undefined} />
+              <Stat
+                label="체지방률"
+                value={fix1(analysis.pbf)}
+                unit="%"
+                delta={dP === null ? '첫 측정' : `${signed(dP)} %p`}
+                tone={dP && wantLoss ? (dP < 0 ? 'good' : 'bad') : undefined}
+              />
+            </div>
+            <p className="small dim" style={{ marginTop: 12 }}>
+              {analysis.reasons[0]}
+            </p>
+          </Card>
+
+          <Card title="하루 섭취 가이드" sub="제지방량과 주당 운동 일수로 추정한 값">
+            <div className="stats">
+              <Stat label="목표 열량" value={analysis.targetKcal.toLocaleString('ko-KR')} unit="kcal" />
+              <Stat label="단백질" value={analysis.proteinG} unit="g" />
+              <Stat label="유지 열량" value={(Math.round(analysis.tdee / 10) * 10).toLocaleString('ko-KR')} unit="kcal" />
+            </div>
+          </Card>
+        </div>
+
+        <div className="stack">
+          {routine && nextDay ? (
+            <Card
+              title={data.draft ? '진행 중인 운동' : doneToday ? '다음 운동' : '오늘의 운동'}
+              sub={`${routine.name} · ${nextIdx + 1}/${routine.days.length}일차`}
+              action={<span className="chip solid">{data.draft ? data.draft.dayName : nextDay.name}</span>}
+            >
+              <ul className="list small">
+                {nextDay.exercises.slice(0, 6).map((ex, i) => (
+                  <li key={i} className="row between" style={{ padding: '7px 0' }}>
+                    <span>{exerciseName(ex.exerciseId)}</span>
+                    <span className="muted">{prescription(ex.exerciseId, ex.sets, ex.reps)}</span>
+                  </li>
+                ))}
+              </ul>
+              {nextDay.exercises.length > 6 && (
+                <p className="tiny muted" style={{ marginTop: 6 }}>
+                  외 {nextDay.exercises.length - 6}종목
+                </p>
+              )}
+              <button
+                className="btn primary block"
+                style={{ marginTop: 14 }}
+                onClick={() => {
+                  if (!data.draft) actions.setDraft(startDraft(nextDay, data.logs));
+                  go('log');
+                }}
+              >
+                {data.draft ? '이어서 기록하기' : '운동 시작'}
+              </button>
+            </Card>
+          ) : (
+            <Empty
+              title="아직 루틴이 없습니다"
+              desc="인바디 분석 결과로 맞는 프로그램을 골라 드립니다."
+              action={
+                <a className="btn primary" href="#/routine">
+                  루틴 추천 받기
+                </a>
+              }
+            />
+          )}
+
+          <Card title="이번 주" sub={`${longDate(weekStart(today))} 주`}>
+            <div className="stats">
+              <Stat label="운동" value={week.sessions} unit={routine ? `/ ${routine.days.length}회` : '회'} />
+              <Stat label="세트" value={week.sets} unit="세트" />
+              <Stat label="루틴 점수" value={evaluation ? evaluation.score : '–'} unit={evaluation ? `점 · ${evaluation.grade}` : ''} />
+            </div>
+          </Card>
+        </div>
+      </div>
+    </>
+  );
+}
