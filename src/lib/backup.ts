@@ -48,6 +48,7 @@ const log = z.object({
   date,
   dayName: z.string(),
   exercises: z.array(z.object({ exerciseId: z.string(), sets: z.array(z.object({ weight: num, reps: num })) })),
+  deload: z.boolean().optional(),
 });
 
 const userData = z.object({

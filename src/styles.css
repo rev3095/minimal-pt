@@ -923,6 +923,72 @@ details > summary {
 details > summary::-webkit-details-marker {
   display: none;
 }
+/* 운동 진행: 강도·휴식 안내와 휴식 타이머 */
+.effort-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-bottom: 10px;
+  color: var(--ink-2);
+}
+.rest-bar {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.rest-bar .btn {
+  background: transparent;
+  color: var(--on-ink);
+  border-color: color-mix(in srgb, var(--on-ink) 35%, transparent);
+}
+.rest-bar .btn.primary {
+  background: var(--on-ink);
+  color: var(--ink);
+}
+.rest-clock {
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.rest-track {
+  height: 3px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--on-ink) 25%, transparent);
+  overflow: hidden;
+}
+.rest-track i {
+  display: block;
+  height: 100%;
+  background: var(--on-ink);
+}
+.rest-bar.over {
+  animation: rest-pulse 1s ease-in-out 3;
+}
+@keyframes rest-pulse {
+  50% {
+    opacity: 0.75;
+  }
+}
+@media (min-width: 900px) {
+  .rest-bar {
+    left: auto;
+    right: 24px;
+    bottom: 24px;
+    width: 380px;
+  }
+}
+
 /* 인바디 입력: 결과지 칸 묶음 */
 .sheet-section {
   border: 1px solid var(--border);

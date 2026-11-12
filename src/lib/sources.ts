@@ -15,7 +15,17 @@ export type SourceId =
   | 'morton2018'
   | 'helms2014'
   | 'kdri'
-  | 'rda_food';
+  | 'rda_food'
+  | 'refalo2023'
+  | 'singer2024'
+  | 'rest2016'
+  | 'bell2023'
+  | 'murphy2022'
+  | 'iraki2019'
+  | 'issn_creatine'
+  | 'issn_caffeine'
+  | 'aasm2015'
+  | 'kdg2021';
 
 export type SourceArea = 'training' | 'technique' | 'nutrition';
 
@@ -136,6 +146,91 @@ export const SOURCES: Source[] = [
     citation: '농촌진흥청 국립농업과학원. 국가표준식품성분표.',
     url: 'https://koreanfood.rda.go.kr/',
     usedFor: '식단 예시의 식품별 열량·단백질 근사치(반올림 값)',
+  },
+  // ── 운동 수행: 세트 강도·휴식·디로드 ──
+  {
+    id: 'refalo2023',
+    label: '실패 지점 메타분석',
+    citation:
+      'Refalo MC, Helms ER, Trexler ET, Hamilton DL, Fyfe JJ. Influence of Resistance Training Proximity-to-Failure on Skeletal Muscle Hypertrophy: A Systematic Review with Meta-analysis. Sports Med. 2023;53(3):649-665.',
+    url: 'https://doi.org/10.1007/s40279-023-01946-6',
+    usedFor: '근비대에 세트를 실패까지 할 필요는 없음(차이 거의 없음). 실패와의 거리와 효과는 비선형일 수 있음',
+  },
+  {
+    id: 'singer2024',
+    label: '세트 간 휴식 메타분석',
+    citation:
+      'Singer A, et al. Give it a rest: a systematic review with Bayesian meta-analysis on the effect of inter-set rest interval duration on muscle hypertrophy. Front Sports Act Living. 2024;6:1429789.',
+    url: 'https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2024.1429789/full',
+    usedFor: '60초보다 긴 휴식이 근비대에 약간 유리, 90초를 넘어서는 추가 이득이 뚜렷하지 않음',
+  },
+  {
+    id: 'rest2016',
+    label: '휴식 1분 대 3분 실험',
+    citation:
+      'Schoenfeld BJ, et al. Longer Interset Rest Periods Enhance Muscle Strength and Hypertrophy in Resistance-Trained Men. J Strength Cond Res. 2016;30(7):1805-1812.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/26605807/',
+    usedFor: '훈련 경력자에서 3분 휴식이 1분보다 근력·근비대 모두 더 큼 → 복합 종목은 2–3분',
+  },
+  {
+    id: 'bell2023',
+    label: '디로드 전문가 합의',
+    citation:
+      'Bell L, et al. Integrating Deloading into Strength and Physique Sports Training Programmes: An International Delphi Consensus Approach. Sports Med Open. 2023;9:87.',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10511399/',
+    usedFor: '디로드는 볼륨(세트·횟수)을 줄이고 실패에서 더 멀리 멈춤. 보통 4–8주마다 약 1주(간격 자체는 합의 없음)',
+  },
+  // ── 식단: 감량·증량 속도, 보충제, 생활 습관 ──
+  {
+    id: 'murphy2022',
+    area: 'nutrition',
+    label: '열량 부족과 근육 메타분석',
+    citation:
+      'Murphy C, Koehler K. Energy deficiency impairs resistance training gains in lean mass but not strength: A meta-analysis and meta-regression. Scand J Med Sci Sports. 2022;32(1):125-137.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/34623696/',
+    usedFor: '하루 약 500kcal 부족이면 근력 운동을 해도 제지방이 늘지 않음 → 리컴포지션은 부족 폭을 작게',
+  },
+  {
+    id: 'iraki2019',
+    area: 'nutrition',
+    label: '증량기 영양 리뷰',
+    citation: 'Iraki J, Fitschen P, Espinar S, Helms E. Nutrition Recommendations for Bodybuilders in the Off-Season: A Narrative Review. Sports. 2019;7(7):154.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/31247944/',
+    usedFor: '증량은 유지 열량보다 10–20% 더, 체중은 천천히(주당 체중의 약 0.25–0.5%). 경력이 많을수록 더 보수적으로',
+  },
+  {
+    id: 'issn_creatine',
+    area: 'nutrition',
+    label: 'ISSN 크레아틴 성명',
+    citation:
+      'Kreider RB, et al. International Society of Sports Nutrition position stand: safety and efficacy of creatine supplementation in exercise, sport, and medicine. J Int Soc Sports Nutr. 2017;14:18.',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5469049/',
+    usedFor: '크레아틴 일수화물 하루 3–5g 유지, 건강한 성인에게 안전',
+  },
+  {
+    id: 'issn_caffeine',
+    area: 'nutrition',
+    label: 'ISSN 카페인 성명',
+    citation: 'Guest NS, et al. International society of sports nutrition position stand: caffeine and exercise performance. J Int Soc Sports Nutr. 2021;18:1.',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7777221/',
+    usedFor: '운동 약 60분 전 체중 1kg당 3–6mg. 9mg/kg 안팎에서는 부작용이 잦음',
+  },
+  {
+    id: 'aasm2015',
+    area: 'nutrition',
+    label: '성인 수면 권고(AASM·SRS)',
+    citation:
+      'Watson NF, et al. Recommended Amount of Sleep for a Healthy Adult: A Joint Consensus Statement of the American Academy of Sleep Medicine and Sleep Research Society. Sleep. 2015;38(6):843-844.',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4434546/',
+    usedFor: '성인은 규칙적으로 하루 7시간 이상 수면',
+  },
+  {
+    id: 'kdg2021',
+    area: 'nutrition',
+    label: '한국인을 위한 식생활지침',
+    citation: '보건복지부·농림축산식품부·식품의약품안전처. 한국인을 위한 식생활지침. 2021.',
+    url: 'https://www.korea.kr/news/policyNewsView.do?newsId=148886239',
+    usedFor: '채소·과일 충분히, 덜 짜게·달게·기름지게, 물 충분히, 아침 거르지 않기, 술 절제',
   },
 ];
 

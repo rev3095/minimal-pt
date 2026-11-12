@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { DELOAD_AFTER_WEEKS, consecutiveTrainingWeeks, deloadByDefault, deloadThisWeek, effortText, fmtClock, restFor } from '../lib/effort';
 import { ColumnChart } from '../components/charts';
 import { HowTo } from '../components/HowTo';
 import { Card, Empty, NumberInput, Stat } from '../components/ui';
@@ -12,13 +13,65 @@ import type { WorkoutDraft, WorkoutLog } from '../lib/types';
 
 const HINT_DOT = { first: 'warn', increase: 'good', hold: 'warn', reduce: 'bad' } as const;
 
+interface Rest {
+  endAt: number;
+  total: number;
+  name: string;
+}
+
+/** 세트 사이 휴식 타이머. 화면 아래에 붙어 남은 시간을 보여 주고, 끝나면 진동한다. */
+function RestTimer({ rest, onChange }: { rest: Rest; onChange: (r: Rest | null) => void }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(t);
+  }, []);
+  const left = (rest.endAt - now) / 1000;
+  const over = left <= 0;
+  useEffect(() => {
+    if (over) navigator.vibrate?.([200, 100, 200]);
+  }, [over]);
+  return (
+    <div className={`rest-bar ${over ? 'over' : ''}`} role="timer" aria-live="polite">
+      <div className="grow">
+        <div className="tiny">{over ? '휴식 끝 · 다음 세트' : `휴식 · ${rest.name}`}</div>
+        <div className="rest-clock">{over ? '0:00' : fmtClock(left)}</div>
+        <div className="rest-track" aria-hidden>
+          <i style={{ width: `${Math.min(100, Math.max(0, (1 - left / rest.total) * 100))}%` }} />
+        </div>
+      </div>
+      {!over && (
+        <>
+          <button className="btn sm" onClick={() => onChange({ ...rest, endAt: rest.endAt - 15000 })} aria-label="15초 줄이기">
+            −15
+          </button>
+          <button className="btn sm" onClick={() => onChange({ ...rest, endAt: rest.endAt + 15000, total: rest.total + 15 })} aria-label="15초 늘리기">
+            +15
+          </button>
+        </>
+      )}
+      <button className="btn sm primary" onClick={() => onChange(null)}>
+        {over ? '닫기' : '건너뛰기'}
+      </button>
+    </div>
+  );
+}
+
 function ActiveWorkout({ draft, logs, homeOnly }: { draft: WorkoutDraft; logs: WorkoutLog[]; homeOnly: boolean }) {
   const [error, setError] = useState('');
-  const patchSet = (ei: number, si: number, key: 'weight' | 'reps', v: string) =>
+  const [rest, setRest] = useState<Rest | null>(null);
+  const patchSet = (ei: number, si: number, key: 'weight' | 'reps', v: string) => {
+    const ex = draft.exercises[ei]!;
+    // 세트 횟수를 처음 적는 순간 그 종목의 권장 휴식으로 타이머를 시작한다
+    if (key === 'reps' && !ex.sets[si]?.reps && v) {
+      const r = restFor(ex.exerciseId);
+      setRest({ endAt: Date.now() + r.seconds * 1000, total: r.seconds, name: exerciseName(ex.exerciseId) });
+    }
     actions.setDraft({
       ...draft,
-      exercises: draft.exercises.map((ex, i) => (i !== ei ? ex : { ...ex, sets: ex.sets.map((s, j) => (j === si ? { ...s, [key]: v } : s)) })),
+      exercises: draft.exercises.map((x, i) => (i !== ei ? x : { ...x, sets: x.sets.map((s, j) => (j === si ? { ...s, [key]: v } : s)) })),
     });
+  };
   const addSet = (ei: number) =>
     actions.setDraft({
       ...draft,
@@ -41,9 +94,12 @@ function ActiveWorkout({ draft, logs, homeOnly }: { draft: WorkoutDraft; logs: W
     <>
       <div className="page-head">
         <div>
-          <h1>{draft.dayName}</h1>
+          <h1>
+            {draft.dayName}
+            {draft.deload && <span className="chip solid" style={{ marginLeft: 8, verticalAlign: 'middle' }}>디로드</span>}
+          </h1>
           <p>
-            {done}/{total}세트 입력 · 입력 내용은 자동 저장됩니다
+            {done}/{total}세트 입력 · 횟수를 적으면 휴식 타이머가 시작됩니다
           </p>
         </div>
         <input className="input" style={{ width: 150, height: 38, fontSize: 14 }} type="date" value={draft.date} max={isoDate()} aria-label="운동 날짜" onChange={(e) => e.target.value && actions.setDraft({ ...draft, date: e.target.value })} />
@@ -56,6 +112,14 @@ function ActiveWorkout({ draft, logs, homeOnly }: { draft: WorkoutDraft; logs: W
           const lastText = last ? last.map((s) => (s.weight > 0 ? `${fmt(s.weight)}×${s.reps}` : `${s.reps}`)).join(', ') : null;
           return (
             <Card key={`${ex.exerciseId}-${ei}`} title={exerciseName(ex.exerciseId)} sub={`목표 ${ex.target}${lastText ? ` · 지난번 ${lastText}` : ''}`}>
+              <div className="effort-line tiny">
+                <span>
+                  강도 <b>{effortText(ex.exerciseId, draft.deload)}</b>
+                </span>
+                <span>
+                  휴식 <b>{restFor(ex.exerciseId).label}</b>
+                </span>
+              </div>
               {ex.hint && (
                 <div className="verdict small" style={{ marginBottom: 10 }}>
                   <span className={`dot ${HINT_DOT[ex.hint.kind]}`} aria-hidden />
@@ -107,6 +171,7 @@ function ActiveWorkout({ draft, logs, homeOnly }: { draft: WorkoutDraft; logs: W
           운동 완료 · 저장
         </button>
       </div>
+      {rest && <RestTimer rest={rest} onChange={setRest} />}
     </>
   );
 }
@@ -154,6 +219,11 @@ export default function Log() {
   const [date, setDate] = useState(isoDate());
   const [shown, setShown] = useState(10);
   const weeks = useMemo(() => weeklyStats(logs, 8), [logs]);
+  // 디로드: 6주 이상 이어서 운동했거나, 이번 주에 이미 디로드로 운동했으면 기본으로 켠다
+  const streak = consecutiveTrainingWeeks(logs, date);
+  const thisWeekIsDeload = deloadThisWeek(logs, date);
+  const [deloadChoice, setDeloadChoice] = useState<boolean | null>(null);
+  const deload = deloadChoice ?? deloadByDefault(logs, date);
 
   if (draft) return <ActiveWorkout draft={draft} logs={logs} homeOnly={data.profile?.equipment === 'home'} />;
 
@@ -178,9 +248,24 @@ export default function Log() {
                 <span>날짜</span>
                 <input className="input" type="date" value={date} max={isoDate()} onChange={(e) => e.target.value && setDate(e.target.value)} />
               </label>
+              {(streak >= DELOAD_AFTER_WEEKS || thisWeekIsDeload || deloadChoice) && (
+                <div className="notice" style={{ marginBottom: 10 }}>
+                  {thisWeekIsDeload ? (
+                    <>이번 주는 디로드 주입니다.</>
+                  ) : (
+                    <>
+                      <b>{streak}주</b> 동안 쉬지 않고 운동했습니다. 한 주는 세트를 절반으로 줄이고 여유를 더 둬서 피로를 풀어 주세요(디로드).
+                    </>
+                  )}
+                </div>
+              )}
+              <label className="row small" style={{ gap: 8, marginBottom: 10, cursor: 'pointer' }}>
+                <input type="checkbox" checked={deload} onChange={(e) => setDeloadChoice(e.target.checked)} />
+                디로드로 시작 (세트 절반 · 무게 유지 · 3–4회 여유)
+              </label>
               <div className="stack" style={{ gap: 8 }}>
                 {routine.days.map((d, i) => (
-                  <button key={d.id} className={`btn block ${i === nextIdx ? 'primary' : ''}`} style={{ justifyContent: 'space-between' }} disabled={d.exercises.length === 0} onClick={() => actions.setDraft(startDraft(d, logs, date))}>
+                  <button key={d.id} className={`btn block ${i === nextIdx ? 'primary' : ''}`} style={{ justifyContent: 'space-between' }} disabled={d.exercises.length === 0} onClick={() => actions.setDraft(startDraft(d, logs, date, { deload }))}>
                     <span>{d.name}</span>
                     <span className="small" style={{ opacity: 0.7, fontWeight: 500 }}>
                       {i === nextIdx ? '다음 차례 · ' : ''}

@@ -217,13 +217,99 @@ export function weightPace(goal: Goal, weightKg: number): string {
     case 'cut':
       return `주당 체중의 0.5–1%(약 ${r(weightKg * 0.005)}–${r(weightKg * 0.01)}kg)씩 빠지는 속도가 근육을 지키기 좋습니다. 더 빠르면 열량을 조금 늘리세요.`;
     case 'bulk':
-      return '체중이 천천히 늘도록 유지 열량보다 약 10%만 더 먹습니다. 인바디에서 체지방만 빠르게 늘면 열량을 줄이세요.';
+      return `체중이 천천히(주당 체중의 0.25–0.5%, 약 ${r(weightKg * 0.0025)}–${r(weightKg * 0.005)}kg) 늘도록 유지 열량보다 약 10%만 더 먹습니다. 운동 경력이 길수록 더 천천히 늘리고, 인바디에서 체지방만 빠르게 늘면 열량을 줄이세요.`;
     case 'recomp':
-      return '체중은 거의 그대로 두고 근육은 늘리고 지방은 줄이는 것이 목표입니다. 체중보다 인바디의 골격근량·체지방량 변화를 보세요.';
+      return '체중은 거의 그대로 두고 근육은 늘리고 지방은 줄이는 것이 목표입니다. 하루 약 500kcal 넘게 덜 먹으면 근육이 늘기 어려워 부족 폭을 작게 잡았습니다. 체중보다 인바디의 골격근량·체지방량 변화를 보세요.';
     default:
       return '체중이 2주 평균으로 ±1kg 안에 머물면 맞게 먹고 있는 것입니다.';
   }
 }
+
+/** 체지방 1kg ≈ 7,700kcal. 체중 변화 속도를 어림잡는 데 쓰는 흔한 근사값(실제로는 수분·글리코겐 변화로 초반에 더 빨리 변한다) */
+const KCAL_PER_KG = 7700;
+
+/** 목표별 권장 주간 체중 변화(체중 대비 %). 감량 helms2014, 증량 iraki2019, 리컴포지션은 거의 유지(murphy2022) */
+export const PACE_RANGE: Record<Goal, [number, number]> = {
+  cut: [-1, -0.5],
+  bulk: [0.25, 0.5],
+  recomp: [-0.5, 0],
+  maintain: [-0.25, 0.25],
+};
+
+export interface PaceCheck {
+  /** 예상 주간 변화 kg (음수면 감소) */
+  kgPerWeek: number;
+  /** 체중 대비 % */
+  pctPerWeek: number;
+  range: [number, number];
+  verdict: 'ok' | 'slow' | 'fast';
+  message: string;
+}
+
+/** 목표 열량대로 먹으면 체중이 주에 얼마나 변할지 어림하고, 목표별 권장 속도와 비교한다 */
+export function paceCheck(goal: Goal, weightKg: number, targetKcal: number, tdee: number): PaceCheck {
+  const kgPerWeek = ((targetKcal - tdee) * 7) / KCAL_PER_KG;
+  const pctPerWeek = (kgPerWeek / weightKg) * 100;
+  const range = PACE_RANGE[goal];
+  const [lo, hi] = range;
+  const r1 = (v: number) => Math.round(v * 100) / 100;
+  // 감량은 더 많이 빠질수록(더 음수) 빠른 것, 증량은 더 많이 늘수록 빠른 것
+  const fast = goal === 'cut' || goal === 'recomp' ? pctPerWeek < lo - 0.05 : pctPerWeek > hi + 0.05;
+  const slow = goal === 'cut' ? pctPerWeek > hi + 0.05 : goal === 'bulk' ? pctPerWeek < lo - 0.05 : false;
+  const verdict = fast ? 'fast' : slow ? 'slow' : 'ok';
+  const sign = (v: number) => (v > 0 ? '+' : '');
+  const base = `이 열량이면 주당 약 ${sign(kgPerWeek)}${r1(kgPerWeek)}kg(체중의 ${sign(pctPerWeek)}${r1(pctPerWeek)}%) 변하는 속도입니다.`;
+  const range$ = `권장 ${lo}~${hi}%`;
+  const message =
+    verdict === 'fast'
+      ? `${base} ${range$}보다 빨라 근육 손실·체지방 증가 위험이 있습니다.`
+      : verdict === 'slow'
+        ? `${base} ${range$}보다 느립니다. 2주 지켜보고 체중이 그대로면 열량을 조정하세요.`
+        : `${base} ${range$} 안입니다.`;
+  return { kgPerWeek, pctPerWeek, range, verdict, message };
+}
+
+export interface Supplement {
+  name: string;
+  dose: string;
+  note: string;
+  source: 'issn_creatine' | 'issn_caffeine' | 'issn2017';
+}
+
+/** 근거가 충분한 보충제만. 나머지(BCAA 등)는 단백질을 충분히 먹으면 의미가 작아 넣지 않았다 */
+export function supplements(weightKg: number): Supplement[] {
+  const lo = Math.round((weightKg * 3) / 10) * 10;
+  const hi = Math.min(400, Math.round((weightKg * 6) / 10) * 10);
+  return [
+    {
+      name: '크레아틴 일수화물',
+      dose: '하루 3–5g, 매일(시간 상관없음)',
+      note: '근력·근육 증가를 돕는 근거가 가장 많은 보충제입니다. 건강한 성인에게 안전하다고 보고됐고, 신장 질환이 있으면 먼저 의사와 상의하세요.',
+      source: 'issn_creatine',
+    },
+    {
+      name: '카페인',
+      dose: `운동 약 60분 전 ${lo}–${hi}mg (체중 1kg당 3–6mg)`,
+      note: '근력·지구력 수행을 높입니다. 아메리카노 한 잔은 대략 100mg 안팎입니다. 식약처 성인 권고량인 하루 400mg을 넘기지 말고, 잠을 방해하지 않게 저녁 운동 전에는 줄이세요.',
+      source: 'issn_caffeine',
+    },
+    {
+      name: '단백질 파우더',
+      dose: '음식으로 하루 단백질을 못 채울 때 1회 20–40g',
+      note: '음식과 효과가 같은 편의 식품입니다. 하루 총량을 채우고 있다면 필요 없습니다.',
+      source: 'issn2017',
+    },
+  ];
+}
+
+/** 회복·생활 습관(식생활지침 kdg2021, 수면 aasm2015) */
+export const LIFESTYLE_TIPS: { title: string; body: string }[] = [
+  { title: '하루 7시간 이상 자기', body: '성인은 규칙적으로 7시간 이상 자는 것이 권장됩니다. 잠이 부족하면 회복과 식욕 조절이 모두 나빠집니다.' },
+  { title: '물 충분히', body: '갈증이 나기 전에 자주 마시고, 운동한 날은 땀으로 빠진 만큼 더 마십니다.' },
+  { title: '덜 짜게·덜 달게·덜 기름지게', body: '국물·가공식품의 나트륨과 음료의 당을 줄이는 것이 가장 쉬운 시작입니다.' },
+  { title: '아침 거르지 않기', body: '아침을 먹으면 하루 단백질을 끼니마다 고르게 나누기 쉽습니다.' },
+  { title: '술은 절제', body: '술은 열량이 높고 회복을 방해합니다. 감량 중에는 특히 줄이세요.' },
+];
 
 export const DIET_TIPS: { title: string; body: string }[] = [
   { title: '단백질은 끼니마다 나눠서', body: '하루 양을 3–4끼에 나눠 끼니마다 20–40g씩 먹으면 근육 합성에 유리합니다. 운동 전후 몇 시간 안에 한 끼를 두세요.' },

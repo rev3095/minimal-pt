@@ -9,6 +9,7 @@ import { go } from '../lib/router';
 import { nextDayIndex, startDraft } from '../lib/session';
 import { actions } from '../lib/store';
 import { weeklyStats } from '../lib/training';
+import { deloadByDefault } from '../lib/effort';
 
 export default function Home() {
   const { account, data, profile, latest, previous, analysis, age, goal } = useDerived();
@@ -120,7 +121,7 @@ export default function Home() {
                 className="btn primary block"
                 style={{ marginTop: 14 }}
                 onClick={() => {
-                  if (!data.draft) actions.setDraft(startDraft(nextDay, data.logs));
+                  if (!data.draft) actions.setDraft(startDraft(nextDay, data.logs, today, { deload: deloadByDefault(data.logs, today) }));
                   go('log');
                 }}
               >

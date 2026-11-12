@@ -34,10 +34,10 @@ export function nextWeight(current: number, step: number): number {
   return Math.round((current + inc) * 10) / 10;
 }
 
-/** 같은 종목의 최근 기록 n개 (최신순) */
+/** 같은 종목의 최근 기록 n개 (최신순). 디로드 기록은 일부러 여유를 둔 세트라 증량·감량 판단에서 뺀다. */
 export function recentSetsOf(logs: WorkoutLog[], exerciseId: string, n = 2): LoggedSet[][] {
   const out: LoggedSet[][] = [];
-  const sorted = [...logs].sort((a, b) => b.date.localeCompare(a.date));
+  const sorted = logs.filter((l) => !l.deload).sort((a, b) => b.date.localeCompare(a.date));
   for (const log of sorted) {
     const ex = log.exercises.find((x) => x.exerciseId === exerciseId);
     if (ex && ex.sets.length) out.push(ex.sets);

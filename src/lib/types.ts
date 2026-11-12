@@ -106,12 +106,15 @@ export interface WorkoutLog {
   date: string;
   dayName: string;
   exercises: LoggedExercise[];
+  /** 디로드(가볍게 쉬어 가는 주)로 한 운동. 디로드 간격 계산에 쓴다 */
+  deload?: boolean;
 }
 
 /** 진행 중인 운동. 새로고침해도 남도록 저장한다. 입력 중인 값은 문자열로 둔다. */
 export interface WorkoutDraft {
   date: string;
   dayName: string;
+  deload?: boolean;
   exercises: {
     exerciseId: string;
     target: string;

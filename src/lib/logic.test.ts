@@ -9,14 +9,16 @@ import { sheetToValues } from './inbodyPhoto';
 import { ALL_REMINDER_IDS, defaultDays, planReminders, reminderText } from './reminders';
 import { EXERCISES, exerciseById } from './exercises';
 import { GUIDES, alternativesFor, guideOf } from './guides';
-import { PLAN_COUNT, dayPlan, macroSplit, proteinPerMeal } from './nutrition';
-import { weekStart } from './format';
+import { PLAN_COUNT, dayPlan, macroSplit, paceCheck, proteinPerMeal, supplements } from './nutrition';
+import { PRINCIPLES } from './principles';
+import { addDays, weekStart } from './format';
 import { progressInsight } from './progress';
 import { CARDIO_BY_GOAL, PROGRAMS, WHO_CARDIO_MAX, WHO_CARDIO_MIN, cardioMinutes, programById, recommendPrograms, toRoutine } from './programs';
 import { bestLifts, e1rm, weeklyStats } from './training';
 import { SOURCES } from './sources';
 import { nextWeight, progressionHint } from './progression';
-import { startDraft } from './session';
+import { finishDraft, startDraft } from './session';
+import { consecutiveTrainingWeeks, effortText, restFor, shouldDeload } from './effort';
 import type { InBodyRecord, Profile, WorkoutLog } from './types';
 
 const profile = (p: Partial<Profile> = {}): Profile => ({
@@ -129,6 +131,69 @@ describe('식단', () => {
     const m = macroSplit(2000, 150);
     expect(m.fatG * 9 / 2000).toBeCloseTo(0.25, 1);
     expect(m.proteinG * 4 + m.fatG * 9 + m.carbG * 4).toBeCloseTo(2000, -1);
+  });
+});
+
+describe('식단 속도·보충제·원칙', () => {
+  it('앱의 목표 열량은 목표별 권장 체중 변화 속도 안에 든다(일반적인 체격)', () => {
+    for (const [goal, w, smm, fat] of [['cut', 92, 30, 30], ['recomp', 76, 33, 14.6], ['bulk', 62, 26, 9], ['maintain', 80, 39, 10]] as const) {
+      const a = analyze(profile({ goalOverride: goal }), rec(w, smm, fat));
+      const p = paceCheck(goal, w, a.targetKcal, a.tdee);
+      expect(p.verdict, `${goal} ${p.message}`).toBe('ok');
+    }
+  });
+
+  it('너무 빠른 감량과 너무 느린 증량을 알려 준다', () => {
+    expect(paceCheck('cut', 70, 1300, 2600).verdict).toBe('fast');
+    expect(paceCheck('bulk', 70, 2600, 2600).verdict).toBe('slow');
+    expect(paceCheck('cut', 70, 2100, 2600).kgPerWeek).toBeCloseTo(-0.45, 1);
+  });
+
+  it('카페인은 체중당 3–6mg, 하루 400mg을 넘지 않게 안내한다', () => {
+    expect(supplements(70)[1]!.dose).toContain('210–400mg');
+    expect(supplements(50)[1]!.dose).toContain('150–300mg');
+  });
+
+  it('운동 원칙의 근거는 모두 등록된 문헌이다', () => {
+    for (const p of PRINCIPLES) for (const id of p.refs) expect(SOURCES.some((s) => s.id === id), `${p.title}:${id}`).toBe(true);
+    for (const x of supplements(70)) expect(SOURCES.some((s) => s.id === x.source)).toBe(true);
+  });
+});
+
+describe('세트 강도·휴식·디로드', () => {
+  it('대표 종목은 휴식 2–3분, 다관절 2분, 보조 종목 1–2분', () => {
+    expect(restFor('squat')).toEqual({ seconds: 180, label: '2–3분' });
+    expect(restFor('lat_pulldown').seconds).toBe(120);
+    expect(restFor('lateral').seconds).toBe(90);
+    expect(restFor('curl').seconds).toBe(90);
+    expect(effortText('bench')).toContain('2–3회');
+    expect(effortText('lateral')).toContain('1–3회');
+    expect(effortText('squat', true)).toContain('3–4회');
+  });
+
+  it('쉬지 않고 6주 운동하면 디로드를 권하고, 디로드 주가 있으면 거기서 다시 센다', () => {
+    const weeks = (n: number, from: string, deloadAt?: number) =>
+      Array.from({ length: n }, (_, i) => ({ ...log(addDays(from, i * 7), 'squat', [[100, 8]]), id: `w${i}`, deload: i === deloadAt }));
+    expect(consecutiveTrainingWeeks(weeks(6, '2026-09-28'), '2026-11-02')).toBe(6);
+    expect(shouldDeload(weeks(6, '2026-09-28'), '2026-11-02')).toBe(true);
+    expect(shouldDeload(weeks(5, '2026-10-05'), '2026-11-02')).toBe(false);
+    expect(consecutiveTrainingWeeks(weeks(6, '2026-09-28', 3), '2026-11-02')).toBe(2);
+    // 한 주를 쉬면 끊긴다
+    expect(consecutiveTrainingWeeks([log('2026-10-05', 'squat', [[100, 8]]), log('2026-10-19', 'squat', [[100, 8]])], '2026-10-20')).toBe(1);
+  });
+
+  it('디로드 초안은 세트를 절반으로, 무게는 올리지 않고, 기록에 디로드 표시를 남긴다', () => {
+    const logs = [log('2026-01-01', 'squat', [[100, 10], [100, 10], [100, 10], [100, 10]])];
+    const d = startDraft({ id: 'd', name: 'A', exercises: [{ exerciseId: 'squat', sets: 4, reps: [6, 10] }] }, logs, '2026-01-04', { deload: true });
+    expect(d.exercises[0]!.sets.map((s) => s.weight)).toEqual(['100', '100']);
+    expect(d.exercises[0]!.hint?.message).toContain('디로드');
+    d.exercises[0]!.sets.forEach((s) => (s.reps = '6'));
+    expect(finishDraft(d)?.deload).toBe(true);
+  });
+
+  it('디로드 기록은 증량·감량 판단에서 빠진다', () => {
+    const logs = [log('2026-01-01', 'bench', [[80, 10], [80, 10]]), { ...log('2026-01-08', 'bench', [[80, 4], [80, 4]]), deload: true }];
+    expect(progressionHint('bench', [6, 10], logs).kind).toBe('increase');
   });
 });
 

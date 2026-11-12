@@ -4,13 +4,21 @@ import { Card, Empty, Segmented, Stat } from '../components/ui';
 import { useDerived } from '../lib/derived';
 import { EXERCISES } from '../lib/exercises';
 import { GOAL_LABEL, MUSCLES, MUSCLE_LABEL } from '../lib/format';
-import { DIET_TIPS, PLAN_COUNT, dayPlan, macroSplit, portionText, proteinPerMeal, weightPace } from '../lib/nutrition';
-import { sourcesIn, type SourceArea } from '../lib/sources';
+import { DIET_TIPS, LIFESTYLE_TIPS, PLAN_COUNT, dayPlan, macroSplit, paceCheck, portionText, proteinPerMeal, supplements, weightPace } from '../lib/nutrition';
+import { PRINCIPLES } from '../lib/principles';
+import { sourceById, sourcesIn, type SourceArea, type SourceId } from '../lib/sources';
 import type { Muscle } from '../lib/types';
 
-type Tab = 'diet' | 'exercise';
+type Tab = 'diet' | 'principles' | 'exercise';
 
-const readTab = (): Tab => (location.hash.includes('tab=exercise') ? 'exercise' : 'diet');
+const readTab = (): Tab => (location.hash.includes('tab=exercise') ? 'exercise' : location.hash.includes('tab=principles') ? 'principles' : 'diet');
+
+/** 짧은 출처 표기: "근거: A, B" */
+const Refs = ({ ids }: { ids: SourceId[] }) => (
+  <p className="tiny muted" style={{ marginTop: 6 }}>
+    근거: {ids.map((id) => sourceById(id).label).join(', ')}
+  </p>
+);
 
 function Sources({ area, note }: { area: SourceArea; note: string }) {
   const list = sourcesIn(area);
@@ -50,6 +58,7 @@ function Diet() {
   const macro = macroSplit(analysis.targetKcal, analysis.proteinG);
   const [pLo, pHi] = proteinPerMeal(latest.weight);
   const plan = dayPlan(analysis.targetKcal, analysis.proteinG, variant);
+  const pace = paceCheck(goal, latest.weight, analysis.targetKcal, analysis.tdee);
 
   return (
     <>
@@ -69,6 +78,10 @@ function Diet() {
               <li>지방은 열량의 25%(권장 15–30%), 나머지는 탄수화물로 채웁니다.</li>
               <li>{weightPace(goal, latest.weight)}</li>
             </ul>
+            <div className="verdict small" style={{ marginTop: 10 }}>
+              <span className={`dot ${pace.verdict === 'ok' ? 'good' : 'warn'}`} aria-hidden />
+              <span>{pace.message}</span>
+            </div>
           </Card>
           <Card title="식단 원칙">
             <ul className="list">
@@ -113,7 +126,54 @@ function Diet() {
           </p>
         </Card>
       </div>
-      <Sources area="nutrition" note="열량·단백질 계산과 식단 예시에 쓴 기준입니다." />
+      <div className="cols">
+        <Card title="보충제" sub="근거가 충분한 것만 골랐습니다. 먹지 않아도 식단과 운동만으로 충분합니다">
+          <ul className="list">
+            {supplements(latest.weight).map((x) => (
+              <li key={x.name}>
+                <div className="row between" style={{ alignItems: 'baseline', gap: 8 }}>
+                  <b>{x.name}</b>
+                  <span className="tiny muted" style={{ textAlign: 'right' }}>{x.dose}</span>
+                </div>
+                <p className="small dim" style={{ marginTop: 2 }}>{x.note}</p>
+              </li>
+            ))}
+          </ul>
+          <Refs ids={['issn_creatine', 'issn_caffeine', 'issn2017']} />
+        </Card>
+        <Card title="생활 습관" sub="회복과 체중 관리의 기본">
+          <ul className="list">
+            {LIFESTYLE_TIPS.map((t) => (
+              <li key={t.title}>
+                <div style={{ fontWeight: 550 }}>{t.title}</div>
+                <p className="small dim" style={{ marginTop: 2 }}>{t.body}</p>
+              </li>
+            ))}
+          </ul>
+          <Refs ids={['aasm2015', 'kdg2021']} />
+        </Card>
+      </div>
+      <Sources area="nutrition" note="열량·단백질·속도·보충제·생활 습관 안내에 쓴 기준입니다." />
+    </>
+  );
+}
+
+function Principles() {
+  return (
+    <>
+      <div className="cols">
+        {PRINCIPLES.map((p) => (
+          <Card key={p.title} title={p.title}>
+            <ul className="bullets">
+              {p.points.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+            <Refs ids={p.refs} />
+          </Card>
+        ))}
+      </div>
+      <Sources area="training" note="루틴 구성과 운동 중 안내(강도·휴식·증량·디로드)에 쓴 기준입니다." />
     </>
   );
 }
@@ -154,7 +214,7 @@ export default function Guide() {
       <div className="page-head">
         <div>
           <h1>가이드</h1>
-          <p>식단과 운동 방법</p>
+          <p>식단 · 운동 원칙 · 운동 방법</p>
         </div>
       </div>
       <Segmented
@@ -163,10 +223,11 @@ export default function Guide() {
         label="가이드 종류"
         options={[
           { value: 'diet' as const, label: '식단' },
+          { value: 'principles' as const, label: '운동 원칙' },
           { value: 'exercise' as const, label: '운동 방법' },
         ]}
       />
-      {tab === 'diet' ? <Diet /> : <Exercises />}
+      {tab === 'diet' ? <Diet /> : tab === 'principles' ? <Principles /> : <Exercises />}
     </>
   );
 }
