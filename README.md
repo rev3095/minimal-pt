@@ -10,7 +10,7 @@
 | (프로필 없음) | Onboarding | 성별·생년·경력·주당 운동 일수·장비 등 프로필 입력 |
 | `#/home` | Home | 요약 대시보드 |
 | `#/inbody` | InBody | 결과지 칸 순서대로 직접 입력(22개 항목, 필수 3개), 이력. 사진 판독은 만들어 두고 꺼 둠 |
-| `#/routine` | Routine | 프로그램 추천과 오늘의 운동 진행 |
+| `#/routine` | Routine | 목표(감량·리컴포지션·증량·유지·근력) 선택, 앱 추천 프로그램과 해외 유명 루틴(원본/목적 맞춤 보완), 볼륨 평가·편집 |
 | `#/log` | Log | 운동 진행(증량 안내·세트 강도·휴식 타이머·자세 요령), 디로드 제안, 기록 |
 | `#/guide` | Guide | 식단(목표 열량·속도 점검·식단 예시·보충제·생활 습관), 운동 원칙(강도·휴식·워밍업·증량·디로드·회복), 종목별 운동 방법 |
 | `#/compare` | Compare | 연령대·성별 기준치 비교 |
@@ -103,7 +103,11 @@ src/
     store.ts          계정별 localStorage 저장소
     auth.ts           로컬/구글 로그인
     body.ts           인바디 분석
-    programs.ts       프로그램 라이브러리(11개)와 추천 점수
+    programs.ts       프로그램 라이브러리(앱 11개 + 해외 공개 루틴 13개)와 추천 점수
+    archive.ts        해외 공개 루틴 불러오기 (src/data/archive-programs.json)
+    volume.ts         부위별 주간 세트 추천(경력·목적·나이·체성분)
+    adapt.ts          프로그램을 목적에 맞게 보완
+    effort.ts         세트 강도·휴식·디로드
     guides.ts         종목별 자세 요령·대체 종목
     nutrition.ts      식단: 매크로 배분, 하루 식단 예시
     sources.ts        근거 문헌

@@ -6,7 +6,9 @@ import type { BodyAnalysis } from './body';
 import { ageOf } from './body';
 import { exerciseById } from './exercises';
 import { GOAL_LABEL, isoDate, uid } from './format';
+import { ARCHIVE_PROGRAMS } from './archive';
 import type { SourceId } from './sources';
+import type { Purpose } from './volume';
 import type { Equipment, Goal, Level, Profile, Routine, RoutineDay } from './types';
 
 type Row = [exerciseId: string, sets: number, repMin: number, repMax: number];
@@ -23,12 +25,21 @@ export interface Program {
   equipment: Equipment;
   levels: Level[];
   /** 목표별 적합도 0–25 */
-  goalFit: Record<Goal, number>;
+  goalFit: Partial<Record<Goal, number>>;
   /** 머신·덤벨 위주라 관절 부담이 적고 배우기 쉬움 */
   jointFriendly?: boolean;
   /** 50대 이상을 위한 구성 (NSCA 2019) */
   forOlder?: boolean;
+  /** days 는 주당 일수보다 짧을 수 있다(A/B 교대). 그때는 순서대로 돌려 쓴다 */
   days: { name: string; rows: Row[] }[];
+  /** app: 이 앱이 근거 기준으로 구성, archive: 해외 공개 루틴(archive.ts) */
+  source?: 'app' | 'archive';
+  author?: string;
+  sourceUrl?: string;
+  /** 원 프로그램의 증량 방식 */
+  progression?: string;
+  notes?: string;
+  purposes?: Purpose[];
 }
 
 export const PROGRAMS: Program[] = [
@@ -602,7 +613,7 @@ export const PROGRAMS: Program[] = [
   },
 ];
 
-export const programById = (id: string) => PROGRAMS.find((p) => p.id === id);
+export const programById = (id: string) => ALL_PROGRAMS.find((p) => p.id === id);
 
 /** WHO 2020: 성인은 주 150–300분의 중강도 유산소(빠르게 걷기 수준). 근력 운동 시간은 여기에 넣지 않는다. */
 export const WHO_CARDIO_MIN = 150;
@@ -614,9 +625,13 @@ export const CARDIO_BY_GOAL: Record<Goal, { sessions: number; minutes: number }>
   recomp: { sessions: 5, minutes: 30 },
   bulk: { sessions: 5, minutes: 30 },
   maintain: { sessions: 5, minutes: 30 },
+  strength: { sessions: 5, minutes: 30 },
 };
 
 export const cardioMinutes = (c: { sessions: number; minutes: number }) => c.sessions * c.minutes;
+
+/** 앱 프로그램 + 해외 공개 루틴 */
+export const ALL_PROGRAMS: Program[] = [...PROGRAMS, ...ARCHIVE_PROGRAMS];
 
 export function toRoutine(program: Program, goal: Goal): Routine {
   const days: RoutineDay[] = program.days.map((d) => ({
@@ -626,7 +641,14 @@ export function toRoutine(program: Program, goal: Goal): Routine {
       .filter(([id]) => exerciseById(id))
       .map(([exerciseId, sets, lo, hi]) => ({ exerciseId, sets, reps: [lo, hi] as [number, number] })),
   }));
-  return { programId: program.id, name: program.name, days, cardio: { ...CARDIO_BY_GOAL[goal] }, startedAt: isoDate() };
+  return {
+    programId: program.id,
+    name: program.name,
+    days,
+    cardio: { ...CARDIO_BY_GOAL[goal] },
+    startedAt: isoDate(),
+    ...(program.days.length !== program.daysPerWeek ? { perWeek: program.daysPerWeek } : {}),
+  };
 }
 
 export interface Recommendation {
@@ -642,7 +664,7 @@ export function recommendPrograms(profile: Profile, analysis: BodyAnalysis): Rec
   const age = ageOf(profile);
   const goal = analysis.goal;
 
-  return PROGRAMS.filter((p) => p.equipment === profile.equipment)
+  return ALL_PROGRAMS.filter((p) => p.equipment === profile.equipment)
     .map((program) => {
       let score = 0;
       const reasons: string[] = [];
@@ -675,7 +697,7 @@ export function recommendPrograms(profile: Profile, analysis: BodyAnalysis): Rec
         cautions.push(tooHard ? '현재 경력에는 볼륨이 과할 수 있습니다.' : '현재 경력에는 자극이 부족할 수 있습니다.');
       }
 
-      const fit = program.goalFit[goal];
+      const fit = program.goalFit[goal] ?? 12;
       score += fit;
       if (fit >= 22) reasons.push(`목표(${GOAL_LABEL[goal]})에 잘 맞는 구성입니다.`);
 

@@ -150,8 +150,8 @@ export function analyze(profile: Profile, rec: InBodyRecord): BodyAnalysis {
 
   const bmr = rec.bmr && rec.bmr > 0 ? rec.bmr : 370 + 21.6 * ffm;
   const tdee = bmr * (1.2 + 0.075 * profile.daysPerWeek);
-  const kcalFactor: Record<Goal, number> = { cut: 0.8, recomp: 0.95, bulk: 1.1, maintain: 1 };
-  const proteinPerKg: Record<Goal, number> = { cut: 2.0, recomp: 2.0, bulk: 1.8, maintain: 1.6 };
+  const kcalFactor: Record<Goal, number> = { cut: 0.8, recomp: 0.95, bulk: 1.1, maintain: 1, strength: 1 };
+  const proteinPerKg: Record<Goal, number> = { cut: 2.0, recomp: 2.0, bulk: 1.8, maintain: 1.6, strength: 1.8 };
 
   return {
     bmi: rec.weight / (h * h),

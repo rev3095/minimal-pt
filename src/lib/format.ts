@@ -65,14 +65,16 @@ export const GOAL_LABEL: Record<Goal, string> = {
   cut: '체지방 감량',
   recomp: '리컴포지션',
   bulk: '근육 증량',
-  maintain: '유지·퍼포먼스',
+  maintain: '유지·건강',
+  strength: '근력 향상',
 };
 
 export const GOAL_DESC: Record<Goal, string> = {
   cut: '근력은 지키면서 체지방을 줄입니다',
   recomp: '체지방은 줄이고 근육은 늘립니다',
   bulk: '체지방 증가를 억제하며 근육을 늘립니다',
-  maintain: '현재 체성분을 유지하며 기록을 올립니다',
+  maintain: '현재 체성분을 유지하며 꾸준히 운동합니다',
+  strength: '스쿼트·벤치·데드리프트 같은 주요 종목의 무게를 올립니다',
 };
 
 export const LEVEL_LABEL: Record<Level, string> = {

@@ -2,7 +2,9 @@
 import { exerciseById, EXERCISES } from './exercises';
 import { WHO_CARDIO_MIN } from './programs';
 import { GOAL_LABEL, MUSCLE_LABEL, MUSCLES, round } from './format';
+import type { BodyAnalysis } from './body';
 import type { Goal, Level, Muscle, Routine } from './types';
+import { MAJOR, isMajor, volumePlan, type Purpose } from './volume';
 
 export type Status = 'good' | 'warn' | 'bad';
 
@@ -21,42 +23,28 @@ export interface RoutineEvaluation {
   weeklySets: Record<Muscle, number>;
   frequency: Record<Muscle, number>;
   targets: Record<Muscle, [number, number]>;
+  /** 볼륨 범위를 정할 때 적용한 규칙(나이·체성분 등) */
+  volumeNotes: string[];
+  purpose: Purpose;
   totalSets: number;
   sessionMinutes: number[];
   items: EvalItem[];
   suggestions: string[];
 }
 
-const MAJOR: Muscle[] = ['chest', 'back', 'shoulders', 'quads', 'hamstrings', 'glutes'];
-const isMajor = (m: Muscle) => MAJOR.includes(m);
 
 const zero = (): Record<Muscle, number> =>
   Object.fromEntries(MUSCLES.map((m) => [m, 0])) as Record<Muscle, number>;
 
-/** 부위별 주간 권장 세트 범위. 경력이 높을수록 많이, 감량 중·50대 이상은 상한을 낮춘다. */
-export function setTargets(level: Level, goal: Goal, age: number): Record<Muscle, [number, number]> {
-  const major: Record<Level, [number, number]> = { beginner: [6, 12], intermediate: [10, 16], advanced: [12, 20] };
-  const minor: Record<Level, [number, number]> = { beginner: [3, 10], intermediate: [5, 14], advanced: [8, 16] };
-  let cap = 1;
-  if (goal === 'cut') cap *= 0.85;
-  if (age >= 50) cap *= 0.9;
-  return Object.fromEntries(
-    MUSCLES.map((m) => {
-      let [lo, hi] = isMajor(m) ? major[level] : minor[level];
-      // 종아리는 입문 단계에서 하체 복합 운동으로 충분하다
-      if (m === 'calves') lo = level === 'beginner' ? 0 : lo - 1;
-      return [m, [lo, Math.max(lo + 2, Math.round(hi * cap))] as [number, number]];
-    }),
-  ) as Record<Muscle, [number, number]>;
-}
-
 /**
  * 주동근 1세트, 협응근 0.5세트로 센다.
  * 하루에 유효 2세트 이상 받은 부위는 그날 자극된 것으로 보고 빈도를 센다.
+ * A/B 교대처럼 운동일 수와 주당 횟수가 다르면 각 날에 perWeek ÷ days 가중치를 준다.
  */
-export function countSets(routine: Routine): { sets: Record<Muscle, number>; freq: Record<Muscle, number> } {
+export function countSets(routine: Pick<Routine, 'days' | 'perWeek'>): { sets: Record<Muscle, number>; freq: Record<Muscle, number> } {
   const sets = zero();
   const freq = zero();
+  const weight = routine.perWeek && routine.days.length ? routine.perWeek / routine.days.length : 1;
   for (const day of routine.days) {
     const daySets = zero();
     for (const ex of day.exercises) {
@@ -66,17 +54,25 @@ export function countSets(routine: Routine): { sets: Record<Muscle, number>; fre
       for (const s of info.secondary) daySets[s] += ex.sets * 0.5;
     }
     for (const m of MUSCLES) {
-      sets[m] += daySets[m];
-      if (daySets[m] >= 2) freq[m] += 1;
+      sets[m] += daySets[m] * weight;
+      if (daySets[m] >= 2) freq[m] += weight;
     }
+  }
+  for (const m of MUSCLES) {
+    sets[m] = Math.round(sets[m] * 10) / 10;
+    freq[m] = Math.round(freq[m] * 10) / 10;
   }
   return { sets, freq };
 }
 
+/** 주당 운동 횟수: A/B 교대처럼 운동일 수와 다르면 perWeek */
+export const sessionsPerWeek = (routine: Pick<Routine, 'days' | 'perWeek'>) => routine.perWeek ?? routine.days.length;
+
 const statusOf = (ratio: number): Status => (ratio >= 0.8 ? 'good' : ratio >= 0.5 ? 'warn' : 'bad');
 
-export function evaluateRoutine(routine: Routine, level: Level, goal: Goal, age: number): RoutineEvaluation {
-  const targets = setTargets(level, goal, age);
+export function evaluateRoutine(routine: Routine, level: Level, goal: Goal, age: number, body?: Pick<BodyAnalysis, 'fatLevel' | 'muscleLevel'>): RoutineEvaluation {
+  const plan = volumePlan({ level, goal, age, fatLevel: body?.fatLevel, muscleLevel: body?.muscleLevel });
+  const targets = plan.targets;
   const { sets, freq } = countSets(routine);
   const suggestions: string[] = [];
   const items: EvalItem[] = [];
@@ -152,6 +148,7 @@ export function evaluateRoutine(routine: Routine, level: Level, goal: Goal, age:
   });
 
   // 3) 균형 (20점): 밀기/당기기, 상체/하체
+  const dayWeight = routine.perWeek && routine.days.length ? routine.perWeek / routine.days.length : 1;
   let push = 0;
   let pull = 0;
   let legs = 0;
@@ -160,7 +157,7 @@ export function evaluateRoutine(routine: Routine, level: Level, goal: Goal, age:
     for (const ex of day.exercises) {
       const info = exerciseById(ex.exerciseId);
       if (!info) continue;
-      total += ex.sets;
+      total += ex.sets * dayWeight;
       if (info.pattern === 'push') push += ex.sets;
       else if (info.pattern === 'pull') pull += ex.sets;
       else if (info.pattern === 'legs') legs += ex.sets;
@@ -247,5 +244,5 @@ export function evaluateRoutine(routine: Routine, level: Level, goal: Goal, age:
   const score = items.reduce((a, i) => a + i.score, 0);
   const grade = score >= 90 ? 'A' : score >= 80 ? 'B' : score >= 65 ? 'C' : score >= 50 ? 'D' : 'E';
 
-  return { score, grade, weeklySets: sets, frequency: freq, targets, totalSets: total, sessionMinutes, items, suggestions };
+  return { score, grade, weeklySets: sets, frequency: freq, targets, volumeNotes: plan.notes, purpose: plan.purpose, totalSets: Math.round(total), sessionMinutes, items, suggestions };
 }

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Card, Empty, Stat } from '../components/ui';
 import { SHAPE_TEXT, pbfOf } from '../lib/body';
 import { useDerived } from '../lib/derived';
-import { evaluateRoutine } from '../lib/evaluate';
+import { evaluateRoutine, sessionsPerWeek } from '../lib/evaluate';
 import { exerciseName, prescription } from '../lib/exercises';
 import { GOAL_DESC, GOAL_LABEL, fix1, isoDate, longDate, signed, weekStart } from '../lib/format';
 import { go } from '../lib/router';
@@ -14,7 +14,7 @@ import { deloadByDefault } from '../lib/effort';
 export default function Home() {
   const { account, data, profile, latest, previous, analysis, age, goal } = useDerived();
   const routine = data.routine;
-  const evaluation = useMemo(() => (routine && profile ? evaluateRoutine(routine, profile.level, goal, age) : null), [routine, profile, goal, age]);
+  const evaluation = useMemo(() => (routine && profile ? evaluateRoutine(routine, profile.level, goal, age, analysis ?? undefined) : null), [routine, profile, goal, age, analysis]);
   const week = useMemo(() => weeklyStats(data.logs, 1)[0]!, [data.logs]);
 
   if (!latest || !analysis) {
@@ -142,7 +142,7 @@ export default function Home() {
 
           <Card title="이번 주" sub={`${longDate(weekStart(today))} 주`}>
             <div className="stats">
-              <Stat label="운동" value={week.sessions} unit={routine ? `/ ${routine.days.length}회` : '회'} />
+              <Stat label="운동" value={week.sessions} unit={routine ? `/ ${sessionsPerWeek(routine)}회` : '회'} />
               <Stat label="세트" value={week.sets} unit="세트" />
               <Stat label="루틴 점수" value={evaluation ? evaluation.score : '–'} unit={evaluation ? `점 · ${evaluation.grade}` : ''} />
             </div>

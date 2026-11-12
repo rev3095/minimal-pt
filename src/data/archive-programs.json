@@ -1,0 +1,1582 @@
+{
+ "$comment": "docs/research/programs.json 에서 가져온 해외 공개 루틴 구조 요약(LIFTMOR는 감독이 필요한 연구 프로토콜이라 제외). 원문 문장·표는 옮기지 않았다.",
+ "version": 1,
+ "programs": [
+  {
+   "id": "starting_strength",
+   "name": "Starting Strength 초보자 선형 진행",
+   "author": "Mark Rippetoe",
+   "sourceUrl": "https://startingstrength.com/get-started/programs",
+   "level": [
+    "beginner"
+   ],
+   "goals": [
+    "strength"
+   ],
+   "daysPerWeek": 3,
+   "equipment": "gym",
+   "days": [
+    {
+     "name": "A",
+     "rows": [
+      [
+       "squat",
+       3,
+       5,
+       5
+      ],
+      [
+       "ohp",
+       3,
+       5,
+       5
+      ],
+      [
+       "deadlift",
+       1,
+       5,
+       5
+      ]
+     ]
+    },
+    {
+     "name": "B",
+     "rows": [
+      [
+       "squat",
+       3,
+       5,
+       5
+      ],
+      [
+       "bench",
+       3,
+       5,
+       5
+      ],
+      [
+       "power_clean",
+       5,
+       3,
+       3
+      ]
+     ]
+    }
+   ],
+   "progression": "세션마다 증량. 스쿼트 약 2.5kg, 데드리프트 2.5–5kg, 프레스·벤치 1–2.5kg. 같은 무게를 반복 실패하면 약 10% 내려 다시 쌓는다.",
+   "notes": "A/B를 월·수·금에 교대(ABA, BAB). 처음 몇 주는 매번 데드리프트를 하다가 파워 클린(또는 친업)으로 바꾸는 단계형. 보조 종목 거의 없음. 원 사이트는 자동 접근 차단(403)이라 공개 요약 2곳 이상으로 대조. 증량 폭은 미확인(요약마다 다름)."
+  },
+  {
+   "id": "stronglifts_5x5",
+   "name": "StrongLifts 5×5",
+   "author": "Mehdi Hadim (StrongLifts)",
+   "sourceUrl": "https://stronglifts.com/stronglifts-5x5/",
+   "level": [
+    "beginner"
+   ],
+   "goals": [
+    "strength"
+   ],
+   "daysPerWeek": 3,
+   "equipment": "gym",
+   "days": [
+    {
+     "name": "A",
+     "rows": [
+      [
+       "squat",
+       5,
+       5,
+       5
+      ],
+      [
+       "bench",
+       5,
+       5,
+       5
+      ],
+      [
+       "bb_row",
+       5,
+       5,
+       5
+      ]
+     ]
+    },
+    {
+     "name": "B",
+     "rows": [
+      [
+       "squat",
+       5,
+       5,
+       5
+      ],
+      [
+       "ohp",
+       5,
+       5,
+       5
+      ],
+      [
+       "deadlift",
+       1,
+       5,
+       5
+      ]
+     ]
+    }
+   ],
+   "progression": "성공하면 다음 세션 2.5kg 증량(데드리프트 5kg). 같은 무게 3회 연속 실패 시 10% 감량 후 재진행.",
+   "notes": "주 3회 전신이라는 점만 공식 페이지에서 확인. 종목·증량·실패 규칙은 널리 알려진 공개 요약 기준이며 공식 Quick Start 페이지 본문은 미확인. 팔·후면 삼각근·종아리 직접 자극 없음."
+  },
+  {
+   "id": "greyskull_lp",
+   "name": "Greyskull LP (Phrak 변형)",
+   "author": "John Sheaffer(원작), r/Fitness 'Phrak' 변형",
+   "sourceUrl": "https://www.liftosaur.com/programs/phrakgreyskull",
+   "level": [
+    "beginner"
+   ],
+   "goals": [
+    "strength",
+    "hypertrophy"
+   ],
+   "daysPerWeek": 3,
+   "equipment": "gym",
+   "days": [
+    {
+     "name": "A",
+     "rows": [
+      [
+       "ohp",
+       3,
+       5,
+       15
+      ],
+      [
+       "chinup",
+       3,
+       5,
+       15
+      ],
+      [
+       "squat",
+       3,
+       5,
+       15
+      ]
+     ]
+    },
+    {
+     "name": "B",
+     "rows": [
+      [
+       "bench",
+       3,
+       5,
+       15
+      ],
+      [
+       "bb_row",
+       3,
+       5,
+       15
+      ],
+      [
+       "deadlift",
+       1,
+       5,
+       15
+      ]
+     ]
+    }
+   ],
+   "progression": "마지막 세트는 AMRAP(자세 유지까지). 성공 시 상체 1.25kg, 하체 2.5kg 증량. AMRAP 10회 이상이면 2배 증량. 목표 미달 시 10% 리셋.",
+   "notes": "세트×횟수는 2×5 + 1×5+ (데드리프트는 1×5+). repMax 15는 AMRAP 상한 표기용. 원작(Sheaffer)과 Phrak 변형은 종목 배치가 다르고, 리셋 기준도 요약마다 다름(미확인)."
+  },
+  {
+   "id": "gzclp",
+   "name": "GZCLP",
+   "author": "Cody LeFever",
+   "sourceUrl": "https://thefitness.wiki/routines/gzclp/",
+   "level": [
+    "beginner"
+   ],
+   "goals": [
+    "strength",
+    "hypertrophy"
+   ],
+   "daysPerWeek": 3,
+   "equipment": "gym",
+   "days": [
+    {
+     "name": "1",
+     "rows": [
+      [
+       "squat",
+       5,
+       3,
+       3
+      ],
+      [
+       "bench",
+       3,
+       10,
+       10
+      ],
+      [
+       "lat_pulldown",
+       3,
+       15,
+       25
+      ]
+     ]
+    },
+    {
+     "name": "2",
+     "rows": [
+      [
+       "ohp",
+       5,
+       3,
+       3
+      ],
+      [
+       "deadlift",
+       3,
+       10,
+       10
+      ],
+      [
+       "db_row",
+       3,
+       15,
+       25
+      ]
+     ]
+    },
+    {
+     "name": "3",
+     "rows": [
+      [
+       "bench",
+       5,
+       3,
+       3
+      ],
+      [
+       "squat",
+       3,
+       10,
+       10
+      ],
+      [
+       "lat_pulldown",
+       3,
+       15,
+       25
+      ]
+     ]
+    },
+    {
+     "name": "4",
+     "rows": [
+      [
+       "deadlift",
+       5,
+       3,
+       3
+      ],
+      [
+       "ohp",
+       3,
+       10,
+       10
+      ],
+      [
+       "db_row",
+       3,
+       15,
+       25
+      ]
+     ]
+    }
+   ],
+   "progression": "T1(5×3+)·T2(3×10)는 매 세션 상체 2.5kg, 하체 5kg 증량. 실패하면 단계 전환: T1 5×3→6×2→10×1, 이후 5RM 재측정 후 85%로 재시작. T2 3×10→3×8→3×6, 이후 1단계 마지막 무게 +7–9kg로 재시작. T3(3×15+)는 AMRAP 25회 달성 시 증량.",
+   "notes": "4개 세션을 주 3회로 돌려 쓰므로 주마다 요일 배치가 바뀜(4일로 해도 됨). T3 종목은 자유롭게 추가 가능. fitness wiki 요약으로 확인."
+  },
+  {
+   "id": "texas_method",
+   "name": "Texas Method",
+   "author": "Glenn Pendlay(대중화), Mark Rippetoe·Andy Baker 'Practical Programming'(정식 출간)",
+   "sourceUrl": "https://startingstrength.com/article/the_texas_method",
+   "level": [
+    "intermediate"
+   ],
+   "goals": [
+    "strength"
+   ],
+   "daysPerWeek": 3,
+   "equipment": "gym",
+   "days": [
+    {
+     "name": "볼륨(월)",
+     "rows": [
+      [
+       "squat",
+       5,
+       5,
+       5
+      ],
+      [
+       "bench",
+       5,
+       5,
+       5
+      ],
+      [
+       "deadlift",
+       1,
+       5,
+       5
+      ]
+     ]
+    },
+    {
+     "name": "회복(수)",
+     "rows": [
+      [
+       "squat",
+       2,
+       5,
+       5
+      ],
+      [
+       "ohp",
+       3,
+       5,
+       5
+      ],
+      [
+       "chinup",
+       3,
+       5,
+       10
+      ],
+      [
+       "back_ext",
+       3,
+       10,
+       15
+      ]
+     ]
+    },
+    {
+     "name": "강도(금)",
+     "rows": [
+      [
+       "squat",
+       1,
+       5,
+       5
+      ],
+      [
+       "bench",
+       1,
+       5,
+       5
+      ],
+      [
+       "power_clean",
+       5,
+       3,
+       3
+      ]
+     ]
+    }
+   ],
+   "progression": "주 단위 진행. 금요일 1×5 개인 기록을 세우고, 다음 주 볼륨일(금요일 무게의 약 90%)과 회복일(볼륨일의 약 80%)을 함께 올린다.",
+   "notes": "벤치와 오버헤드 프레스를 주마다 바꿔 볼륨일·강도일에 배치하는 방식이 흔함(여기서는 벤치 주). 퍼센트는 출처마다 다름(미확인): 5RM의 90% 대 1RM의 77% 등. 금요일 파워 클린은 판본에 따라 다름."
+  },
+  {
+   "id": "wendler_531_beginners",
+   "name": "5/3/1 for Beginners",
+   "author": "Jim Wendler",
+   "sourceUrl": "https://thefitness.wiki/routines/5-3-1-for-beginners/",
+   "level": [
+    "beginner",
+    "intermediate"
+   ],
+   "goals": [
+    "strength",
+    "health"
+   ],
+   "daysPerWeek": 3,
+   "equipment": "gym",
+   "days": [
+    {
+     "name": "월",
+     "rows": [
+      [
+       "squat",
+       8,
+       1,
+       5
+      ],
+      [
+       "bench",
+       8,
+       1,
+       5
+      ],
+      [
+       "pushup",
+       3,
+       15,
+       30
+      ],
+      [
+       "db_row",
+       3,
+       15,
+       30
+      ],
+      [
+       "hanging_raise",
+       3,
+       15,
+       30
+      ]
+     ]
+    },
+    {
+     "name": "수",
+     "rows": [
+      [
+       "deadlift",
+       8,
+       1,
+       5
+      ],
+      [
+       "ohp",
+       8,
+       1,
+       5
+      ],
+      [
+       "dips",
+       3,
+       15,
+       30
+      ],
+      [
+       "chinup",
+       3,
+       10,
+       20
+      ],
+      [
+       "lunge",
+       3,
+       15,
+       30
+      ]
+     ]
+    },
+    {
+     "name": "금",
+     "rows": [
+      [
+       "bench",
+       8,
+       1,
+       5
+      ],
+      [
+       "squat",
+       8,
+       1,
+       5
+      ],
+      [
+       "pushup",
+       3,
+       15,
+       30
+      ],
+      [
+       "db_row",
+       3,
+       15,
+       30
+      ],
+      [
+       "hanging_raise",
+       3,
+       15,
+       30
+      ]
+     ]
+    }
+   ],
+   "progression": "트레이닝 맥스(TM) = 추정 1RM의 90%. 3주 주기: 1주 65·75·85%×5(+), 2주 70·80·90%×3(+), 3주 75·85·95%×5/3/1+, 매일 첫 세트 무게로 5×5(FSL). 주기마다 상체 TM +2.5kg, 하체 +5kg. 한 주기 내내 횟수를 못 채우면 상체 -7kg, 하체 -14kg.",
+   "notes": "메인 리프트 8세트 = 5/3/1 3세트 + FSL 5×5. 보조는 날마다 밀기·당기기·한발/코어 각 50–100회(여기서는 3세트로 나눠 표기, 종목은 예시). 쉬는 날 유산소·컨디셔닝 권장. 3주기마다 디로드/테스트 주(원문 아닌 위키 보충 설명)."
+  },
+  {
+   "id": "wendler_531_bbb",
+   "name": "5/3/1 Boring But Big",
+   "author": "Jim Wendler",
+   "sourceUrl": "https://jimwendler.com/blogs/jimwendler-com/101077382-boring-but-big",
+   "level": [
+    "intermediate"
+   ],
+   "goals": [
+    "strength",
+    "hypertrophy"
+   ],
+   "daysPerWeek": 4,
+   "equipment": "gym",
+   "days": [
+    {
+     "name": "프레스",
+     "rows": [
+      [
+       "ohp",
+       3,
+       1,
+       5
+      ],
+      [
+       "ohp",
+       5,
+       10,
+       10
+      ],
+      [
+       "chinup",
+       5,
+       5,
+       10
+      ]
+     ]
+    },
+    {
+     "name": "데드리프트",
+     "rows": [
+      [
+       "deadlift",
+       3,
+       1,
+       5
+      ],
+      [
+       "deadlift",
+       5,
+       10,
+       10
+      ],
+      [
+       "hanging_raise",
+       5,
+       10,
+       15
+      ]
+     ]
+    },
+    {
+     "name": "벤치",
+     "rows": [
+      [
+       "bench",
+       3,
+       1,
+       5
+      ],
+      [
+       "bench",
+       5,
+       10,
+       10
+      ],
+      [
+       "db_row",
+       5,
+       10,
+       10
+      ]
+     ]
+    },
+    {
+     "name": "스쿼트",
+     "rows": [
+      [
+       "squat",
+       3,
+       1,
+       5
+      ],
+      [
+       "squat",
+       5,
+       10,
+       10
+      ],
+      [
+       "leg_curl",
+       5,
+       10,
+       10
+      ]
+     ]
+    }
+   ],
+   "progression": "메인은 5/3/1 퍼센트(위 초보용과 같음), 이어서 같은 종목 5×10을 TM의 50–60%(판본에 따라 30–70%). 주기마다 TM 상체 +2.5kg, 하체 +5kg.",
+   "notes": "보조는 최소로 두는 것이 원칙. 스쿼트·데드리프트 BBB를 서로 바꿔 짝짓는 판본도 있음. 시작 퍼센트는 Wendler 글마다 다름(미확인). 5×10이 실패 직전까지 가면 회복이 어려워 감량기에는 비권장."
+  },
+  {
+   "id": "phul",
+   "name": "PHUL (Power Hypertrophy Upper Lower)",
+   "author": "Brandon Campbell (Muscle & Strength)",
+   "sourceUrl": "https://www.muscleandstrength.com/workouts/phul-workout",
+   "level": [
+    "intermediate"
+   ],
+   "goals": [
+    "strength",
+    "hypertrophy"
+   ],
+   "daysPerWeek": 4,
+   "equipment": "gym",
+   "days": [
+    {
+     "name": "상체 파워",
+     "rows": [
+      [
+       "bench",
+       3,
+       3,
+       5
+      ],
+      [
+       "incline_db",
+       3,
+       6,
+       10
+      ],
+      [
+       "bb_row",
+       3,
+       3,
+       5
+      ],
+      [
+       "lat_pulldown",
+       3,
+       6,
+       10
+      ],
+      [
+       "ohp",
+       2,
+       5,
+       8
+      ],
+      [
+       "curl",
+       2,
+       6,
+       10
+      ],
+      [
+       "skull",
+       2,
+       6,
+       10
+      ]
+     ]
+    },
+    {
+     "name": "하체 파워",
+     "rows": [
+      [
+       "squat",
+       3,
+       3,
+       5
+      ],
+      [
+       "deadlift",
+       3,
+       3,
+       5
+      ],
+      [
+       "leg_press",
+       3,
+       10,
+       15
+      ],
+      [
+       "leg_curl",
+       3,
+       6,
+       10
+      ],
+      [
+       "calf_raise",
+       4,
+       6,
+       10
+      ]
+     ]
+    },
+    {
+     "name": "상체 근비대",
+     "rows": [
+      [
+       "incline_bench",
+       3,
+       8,
+       12
+      ],
+      [
+       "fly",
+       3,
+       8,
+       12
+      ],
+      [
+       "seated_row",
+       3,
+       8,
+       12
+      ],
+      [
+       "db_row",
+       3,
+       8,
+       12
+      ],
+      [
+       "lateral",
+       3,
+       8,
+       12
+      ],
+      [
+       "db_curl",
+       3,
+       8,
+       12
+      ],
+      [
+       "pushdown",
+       3,
+       8,
+       12
+      ]
+     ]
+    },
+    {
+     "name": "하체 근비대",
+     "rows": [
+      [
+       "front_squat",
+       3,
+       8,
+       12
+      ],
+      [
+       "lunge",
+       3,
+       8,
+       12
+      ],
+      [
+       "leg_ext",
+       3,
+       10,
+       15
+      ],
+      [
+       "leg_curl",
+       3,
+       10,
+       15
+      ],
+      [
+       "calf_raise",
+       6,
+       8,
+       15
+      ]
+     ]
+    }
+   ],
+   "progression": "세션마다 무게나 횟수 중 하나를 올린다. 3세트로 시작해 3–4주 적응하면 주요 복합 종목에 4번째 세트 추가(원문 범위 3–4세트).",
+   "notes": "월·화 파워, 목·금 근비대. 원 페이지는 자동 접근 차단(403)이라 공개 요약(Hevy·Boostcamp·Liftosaur)과 대조. 종목 목록은 판본마다 조금씩 다름(미확인 부분 있음). 서서·앉아 카프 레이즈는 calf_raise 하나로 합쳤다."
+  },
+  {
+   "id": "phat",
+   "name": "PHAT (Power Hypertrophy Adaptive Training)",
+   "author": "Layne Norton",
+   "sourceUrl": "https://biolayne.com/articles/training/phat-power-hypertrophy-adaptive-training/",
+   "level": [
+    "intermediate",
+    "advanced"
+   ],
+   "goals": [
+    "strength",
+    "hypertrophy"
+   ],
+   "daysPerWeek": 5,
+   "equipment": "gym",
+   "days": [
+    {
+     "name": "상체 파워",
+     "rows": [
+      [
+       "bb_row",
+       3,
+       3,
+       5
+      ],
+      [
+       "pullup",
+       2,
+       6,
+       10
+      ],
+      [
+       "db_press",
+       3,
+       3,
+       5
+      ],
+      [
+       "dips",
+       2,
+       6,
+       10
+      ],
+      [
+       "db_ohp",
+       3,
+       6,
+       10
+      ],
+      [
+       "curl",
+       3,
+       6,
+       10
+      ],
+      [
+       "skull",
+       3,
+       6,
+       10
+      ]
+     ]
+    },
+    {
+     "name": "하체 파워",
+     "rows": [
+      [
+       "squat",
+       3,
+       3,
+       5
+      ],
+      [
+       "leg_press",
+       2,
+       6,
+       10
+      ],
+      [
+       "leg_ext",
+       2,
+       6,
+       10
+      ],
+      [
+       "rdl",
+       3,
+       5,
+       8
+      ],
+      [
+       "leg_curl",
+       2,
+       6,
+       10
+      ],
+      [
+       "calf_raise",
+       5,
+       6,
+       10
+      ]
+     ]
+    },
+    {
+     "name": "등·어깨 근비대",
+     "rows": [
+      [
+       "bb_row",
+       6,
+       3,
+       3
+      ],
+      [
+       "lat_pulldown",
+       3,
+       8,
+       12
+      ],
+      [
+       "seated_row",
+       3,
+       8,
+       12
+      ],
+      [
+       "db_row",
+       2,
+       12,
+       15
+      ],
+      [
+       "db_ohp",
+       3,
+       8,
+       12
+      ],
+      [
+       "lateral",
+       3,
+       12,
+       20
+      ]
+     ]
+    },
+    {
+     "name": "하체 근비대",
+     "rows": [
+      [
+       "squat",
+       6,
+       3,
+       3
+      ],
+      [
+       "leg_press",
+       3,
+       8,
+       15
+      ],
+      [
+       "leg_ext",
+       3,
+       15,
+       20
+      ],
+      [
+       "rdl",
+       3,
+       8,
+       12
+      ],
+      [
+       "leg_curl",
+       4,
+       12,
+       20
+      ],
+      [
+       "calf_raise",
+       7,
+       10,
+       20
+      ]
+     ]
+    },
+    {
+     "name": "가슴·팔 근비대",
+     "rows": [
+      [
+       "db_press",
+       6,
+       3,
+       3
+      ],
+      [
+       "incline_db",
+       3,
+       8,
+       12
+      ],
+      [
+       "chest_press",
+       3,
+       12,
+       15
+      ],
+      [
+       "fly",
+       2,
+       15,
+       20
+      ],
+      [
+       "curl",
+       3,
+       8,
+       12
+      ],
+      [
+       "hammer",
+       4,
+       12,
+       20
+      ],
+      [
+       "oh_ext",
+       3,
+       8,
+       12
+      ],
+      [
+       "pushdown",
+       4,
+       12,
+       20
+      ]
+     ]
+    }
+   ],
+   "progression": "파워일은 3–5회 범위에서 무게를 올리고, 근비대일 첫 종목은 파워일 무게의 65–70%로 6×3 스피드 세트. 6–12주마다 1–3주 디로드(평소 무게의 60–70%).",
+   "notes": "월 상체 파워, 화 하체 파워, 목 등·어깨, 금 하체, 토 가슴·팔. 원문(biolayne·simplyshredded) 본문은 직접 확인하지 못함: 종목·세트는 공개 요약 기준이며 일부 종목(핵 스쿼트·랙 친업·컨센트레이션 컬 등)을 가까운 기존 종목으로 합쳤다(미확인). 데드리프트는 원문에 없고 저자가 하체 파워일 추가를 권함."
+  },
+  {
+   "id": "reddit_ppl",
+   "name": "초보자용 선형 진행 PPL",
+   "author": "u/Metallicadpa (r/Fitness)",
+   "sourceUrl": "https://thefitness.wiki/reddit-archive/a-linear-progression-based-ppl-program-for-beginners/",
+   "level": [
+    "beginner",
+    "intermediate"
+   ],
+   "goals": [
+    "hypertrophy",
+    "strength"
+   ],
+   "daysPerWeek": 6,
+   "equipment": "gym",
+   "days": [
+    {
+     "name": "당기기 A",
+     "rows": [
+      [
+       "deadlift",
+       1,
+       5,
+       15
+      ],
+      [
+       "lat_pulldown",
+       3,
+       8,
+       12
+      ],
+      [
+       "seated_row",
+       3,
+       8,
+       12
+      ],
+      [
+       "face_pull",
+       5,
+       15,
+       20
+      ],
+      [
+       "hammer",
+       4,
+       8,
+       12
+      ],
+      [
+       "db_curl",
+       4,
+       8,
+       12
+      ]
+     ]
+    },
+    {
+     "name": "밀기 A",
+     "rows": [
+      [
+       "bench",
+       5,
+       5,
+       15
+      ],
+      [
+       "ohp",
+       3,
+       8,
+       12
+      ],
+      [
+       "incline_db",
+       3,
+       8,
+       12
+      ],
+      [
+       "pushdown",
+       3,
+       8,
+       12
+      ],
+      [
+       "lateral",
+       3,
+       15,
+       20
+      ],
+      [
+       "oh_ext",
+       3,
+       8,
+       12
+      ],
+      [
+       "lateral",
+       3,
+       15,
+       20
+      ]
+     ]
+    },
+    {
+     "name": "하체 A",
+     "rows": [
+      [
+       "squat",
+       3,
+       5,
+       15
+      ],
+      [
+       "rdl",
+       3,
+       8,
+       12
+      ],
+      [
+       "leg_press",
+       3,
+       8,
+       12
+      ],
+      [
+       "leg_curl",
+       3,
+       8,
+       12
+      ],
+      [
+       "calf_raise",
+       5,
+       8,
+       12
+      ]
+     ]
+    },
+    {
+     "name": "당기기 B",
+     "rows": [
+      [
+       "bb_row",
+       5,
+       5,
+       15
+      ],
+      [
+       "lat_pulldown",
+       3,
+       8,
+       12
+      ],
+      [
+       "seated_row",
+       3,
+       8,
+       12
+      ],
+      [
+       "face_pull",
+       5,
+       15,
+       20
+      ],
+      [
+       "hammer",
+       4,
+       8,
+       12
+      ],
+      [
+       "db_curl",
+       4,
+       8,
+       12
+      ]
+     ]
+    },
+    {
+     "name": "밀기 B",
+     "rows": [
+      [
+       "ohp",
+       5,
+       5,
+       15
+      ],
+      [
+       "bench",
+       3,
+       8,
+       12
+      ],
+      [
+       "incline_db",
+       3,
+       8,
+       12
+      ],
+      [
+       "pushdown",
+       3,
+       8,
+       12
+      ],
+      [
+       "lateral",
+       3,
+       15,
+       20
+      ],
+      [
+       "oh_ext",
+       3,
+       8,
+       12
+      ],
+      [
+       "lateral",
+       3,
+       15,
+       20
+      ]
+     ]
+    },
+    {
+     "name": "하체 B",
+     "rows": [
+      [
+       "squat",
+       3,
+       5,
+       15
+      ],
+      [
+       "rdl",
+       3,
+       8,
+       12
+      ],
+      [
+       "leg_press",
+       3,
+       8,
+       12
+      ],
+      [
+       "leg_curl",
+       3,
+       8,
+       12
+      ],
+      [
+       "calf_raise",
+       5,
+       8,
+       12
+      ]
+     ]
+    }
+   ],
+   "progression": "메인 리프트 마지막 세트 AMRAP(실패 아님). 매 세션 벤치·로우·OHP·스쿼트 2.5kg, 데드리프트 5kg 증량. 같은 세션 3회 연속 실패 시 10% 감량. 보조는 3×12를 채우면 증량.",
+   "notes": "PPLRPPL 또는 PPLPPLR. 메인: 데드 1×5+ 또는 로우 4×5+1×5+, 벤치/OHP 4×5+1×5+, 스쿼트 2×5+1×5+. 래터럴 레이즈는 삼두 종목과 슈퍼세트(2회 표기). 주 3일(PPL 한 번)로도 가능. Reddit 원글은 자동 접근 차단, fitness wiki 아카이브로 확인."
+  },
+  {
+   "id": "nsuns_lp_4day",
+   "name": "nSuns LP (4일)",
+   "author": "u/nSuns (r/Fitness)",
+   "sourceUrl": "https://thefitness.wiki/routines/nsuns-lp/",
+   "level": [
+    "intermediate"
+   ],
+   "goals": [
+    "strength"
+   ],
+   "daysPerWeek": 4,
+   "equipment": "gym",
+   "days": [
+    {
+     "name": "벤치·OHP",
+     "rows": [
+      [
+       "bench",
+       9,
+       1,
+       8
+      ],
+      [
+       "ohp",
+       8,
+       3,
+       8
+      ]
+     ]
+    },
+    {
+     "name": "스쿼트·스모 데드",
+     "rows": [
+      [
+       "squat",
+       9,
+       1,
+       8
+      ],
+      [
+       "sumo_deadlift",
+       8,
+       3,
+       8
+      ]
+     ]
+    },
+    {
+     "name": "벤치·클로즈그립",
+     "rows": [
+      [
+       "bench",
+       9,
+       1,
+       8
+      ],
+      [
+       "close_grip_bench",
+       8,
+       3,
+       8
+      ]
+     ]
+    },
+    {
+     "name": "데드·프런트 스쿼트",
+     "rows": [
+      [
+       "deadlift",
+       9,
+       1,
+       8
+      ],
+      [
+       "front_squat",
+       8,
+       3,
+       8
+      ]
+     ]
+    }
+   ],
+   "progression": "TM = 1RM의 90%. 주 1회 종목별 1+ AMRAP 결과로 다음 주 TM 조정: 0–1회 유지, 2–3회 +2.5kg, 4–5회 +2.5–5kg, 6회 이상 +5–7.5kg.",
+   "notes": "T1 9세트·T2 8세트의 퍼센트 램프(65–95%)는 스프레드시트 원본과 대조하지 못함(미확인). 보조 종목은 사용자가 고른다(등·팔 위주 권장). 5·6일 판본도 있음. 볼륨이 매우 많아 초보에게 비권장."
+  },
+  {
+   "id": "lyle_gbr",
+   "name": "Generic Bulking Routine (GBR)",
+   "author": "Lyle McDonald",
+   "sourceUrl": "https://liftvault.com/programs/bodybuilding/lyle-mcdonald-bulking-workout-routine-spreadsheet/",
+   "level": [
+    "intermediate"
+   ],
+   "goals": [
+    "hypertrophy"
+   ],
+   "daysPerWeek": 4,
+   "equipment": "gym",
+   "days": [
+    {
+     "name": "하체",
+     "rows": [
+      [
+       "squat",
+       3,
+       6,
+       8
+      ],
+      [
+       "rdl",
+       3,
+       6,
+       8
+      ],
+      [
+       "leg_press",
+       2,
+       10,
+       12
+      ],
+      [
+       "leg_curl",
+       2,
+       10,
+       12
+      ],
+      [
+       "calf_raise",
+       5,
+       6,
+       12
+      ],
+      [
+       "crunch",
+       2,
+       10,
+       15
+      ]
+     ]
+    },
+    {
+     "name": "상체",
+     "rows": [
+      [
+       "bench",
+       3,
+       6,
+       8
+      ],
+      [
+       "bb_row",
+       3,
+       6,
+       8
+      ],
+      [
+       "incline_db",
+       2,
+       10,
+       12
+      ],
+      [
+       "lat_pulldown",
+       2,
+       10,
+       12
+      ],
+      [
+       "pushdown",
+       2,
+       12,
+       15
+      ],
+      [
+       "curl",
+       2,
+       12,
+       15
+      ]
+     ]
+    }
+   ],
+   "progression": "이중 진행. 범위 하단으로 시작해 모든 세트에서 상단을 채우면 약 2.5kg 올리고 하단으로 돌아간다. 세트는 범위 하단으로 시작해 적응하면 늘린다.",
+   "notes": "월 하체, 화 상체, 목 하체, 금 상체(두 하체·두 상체 날은 같음). 원 범위: 복합 3–4×6–8(휴식 3분), 보조 2–3×10–12(2분), 고립 1–2×12–15(90초). 여기서는 하단 세트로 적었다. 6–8주 후 디로드가 흔함(판본마다 다름)."
+  },
+  {
+   "id": "growing_stronger",
+   "name": "Growing Stronger (고령자 근력 운동)",
+   "author": "Tufts University · 미국 질병통제예방센터(CDC)",
+   "sourceUrl": "https://www.cdc.gov/physicalactivity/downloads/growing_stronger.pdf",
+   "level": [
+    "beginner"
+   ],
+   "goals": [
+    "health"
+   ],
+   "daysPerWeek": 3,
+   "equipment": "home",
+   "days": [
+    {
+     "name": "전신",
+     "rows": [
+      [
+       "chair_stand",
+       2,
+       10,
+       10
+      ],
+      [
+       "pushup",
+       2,
+       10,
+       10
+      ],
+      [
+       "calf_raise",
+       2,
+       10,
+       10
+      ],
+      [
+       "step_up",
+       2,
+       10,
+       10
+      ],
+      [
+       "db_ohp",
+       2,
+       10,
+       10
+      ],
+      [
+       "db_curl",
+       2,
+       10,
+       10
+      ],
+      [
+       "glute_bridge",
+       2,
+       10,
+       10
+      ]
+     ]
+    }
+   ],
+   "progression": "2세트×10회를 쉽게 하면 덤벨·발목 중량을 조금씩 올린다. 1단계(맨몸) 2–3주 뒤 2단계(중량) 종목으로 넘어간다. 세트 사이 1–2분 휴식.",
+   "notes": "푸시업은 원문에서 벽 푸시업(쉬운 변형). 종목 목록과 주당 일수(2–3일)는 공개 요약 기준이며 원문 PDF와 종목별 대조는 하지 못함(미확인). 균형·유연성 운동 포함. 볼륨이 낮아 근비대 목적에는 부족하지만 운동을 처음 하는 65세 이상에게 맞음."
+  }
+ ]
+}

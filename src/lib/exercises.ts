@@ -44,6 +44,12 @@ export const EXERCISES: Exercise[] = [
   e('hip_thrust', '힙 쓰러스트', 'glutes', ['hamstrings'], 'legs'),
   e('glute_bridge', '글루트 브릿지', 'glutes', ['hamstrings'], 'legs', true, { bodyweight: true }),
   e('calf_raise', '카프 레이즈', 'calves', [], 'legs', true),
+  e('front_squat', '프런트 스쿼트', 'quads', ['glutes', 'core'], 'legs'),
+  e('sumo_deadlift', '스모 데드리프트', 'glutes', ['quads', 'hamstrings', 'back'], 'legs'),
+  e('power_clean', '파워 클린', 'hamstrings', ['glutes', 'quads', 'back'], 'legs'),
+  e('back_ext', '백 익스텐션', 'glutes', ['hamstrings'], 'legs'),
+  e('step_up', '스텝업', 'quads', ['glutes', 'hamstrings'], 'legs', true),
+  e('chair_stand', '의자 앉았다 일어서기', 'quads', ['glutes'], 'legs', true, { bodyweight: true }),
   // 가슴
   e('bench', '벤치프레스', 'chest', ['triceps', 'shoulders'], 'push', false, { lift: 'bench' }),
   e('incline_db', '인클라인 덤벨 프레스', 'chest', ['shoulders', 'triceps'], 'push'),
@@ -51,6 +57,7 @@ export const EXERCISES: Exercise[] = [
   e('chest_press', '체스트 프레스 머신', 'chest', ['triceps'], 'push'),
   e('pushup', '푸시업', 'chest', ['triceps', 'shoulders'], 'push', true, { bodyweight: true }),
   e('fly', '케이블 플라이', 'chest', [], 'push'),
+  e('incline_bench', '인클라인 바벨 벤치프레스', 'chest', ['shoulders', 'triceps'], 'push'),
   // 어깨
   e('ohp', '오버헤드 프레스', 'shoulders', ['triceps'], 'push', false, { lift: 'ohp' }),
   e('db_ohp', '덤벨 숄더 프레스', 'shoulders', ['triceps'], 'push', true),
@@ -59,6 +66,7 @@ export const EXERCISES: Exercise[] = [
   e('rear_fly', '리어 델트 플라이', 'shoulders', ['back'], 'pull', true),
   // 등
   e('pullup', '풀업', 'back', ['biceps'], 'pull', false, { bodyweight: true }),
+  e('chinup', '친업', 'back', ['biceps'], 'pull', false, { bodyweight: true }),
   e('lat_pulldown', '랫 풀다운', 'back', ['biceps'], 'pull'),
   e('bb_row', '바벨 로우', 'back', ['biceps'], 'pull'),
   e('db_row', '원암 덤벨 로우', 'back', ['biceps'], 'pull', true),
@@ -67,6 +75,7 @@ export const EXERCISES: Exercise[] = [
   e('curl', '바벨 컬', 'biceps', [], 'pull'),
   e('db_curl', '덤벨 컬', 'biceps', [], 'pull', true),
   e('hammer', '해머 컬', 'biceps', [], 'pull', true),
+  e('close_grip_bench', '클로즈그립 벤치프레스', 'triceps', ['chest', 'shoulders'], 'push'),
   e('pushdown', '케이블 푸시다운', 'triceps', [], 'push'),
   e('skull', '라잉 트라이셉스 익스텐션', 'triceps', [], 'push'),
   e('oh_ext', '덤벨 오버헤드 익스텐션', 'triceps', [], 'push', true),

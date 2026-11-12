@@ -13,7 +13,7 @@ const profile = z.object({
   level: z.enum(['beginner', 'intermediate', 'advanced']),
   daysPerWeek: num,
   equipment: z.enum(['gym', 'home']),
-  goalOverride: z.enum(['cut', 'recomp', 'bulk', 'maintain']).optional(),
+  goalOverride: z.enum(['cut', 'recomp', 'bulk', 'maintain', 'strength']).optional(),
 });
 
 const inbody = z.object({

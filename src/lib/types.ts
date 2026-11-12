@@ -1,6 +1,6 @@
 export type Sex = 'male' | 'female';
 export type Level = 'beginner' | 'intermediate' | 'advanced';
-export type Goal = 'cut' | 'recomp' | 'bulk' | 'maintain';
+export type Goal = 'cut' | 'recomp' | 'bulk' | 'maintain' | 'strength';
 export type Equipment = 'gym' | 'home';
 
 export type Muscle =
@@ -88,6 +88,11 @@ export interface Routine {
   days: RoutineDay[];
   /** 주당 유산소 처방 */
   cardio: { sessions: number; minutes: number };
+  /**
+   * 주당 운동 횟수. 운동일 수와 다를 때만 둔다: A/B 두 날을 주 3회 돌려 쓰는 프로그램이면 days 2개, perWeek 3.
+   * 주간 세트를 셀 때 각 날에 perWeek ÷ days 만큼 가중치를 준다.
+   */
+  perWeek?: number;
   startedAt: string;
 }
 

@@ -5,7 +5,9 @@ import { googleSignOut } from '../lib/auth';
 import { isoDate } from '../lib/format';
 import { go } from '../lib/router';
 import { actions, getState, useStore } from '../lib/store';
-import { backupJson, mergeData, parseBackup, type ParsedBackup } from '../lib/backup';
+// 백업 검증(zod)은 크기가 커서, 내보내기·가져오기를 할 때만 불러온다
+import type { ParsedBackup } from '../lib/backup';
+const loadBackup = () => import('../lib/backup');
 import { saveTextFile } from '../lib/fileSave';
 import { isNativeApp } from '../lib/platform';
 import { WEEKDAY_LABEL, applyReminders, loadSettings, reminderText, saveSettings, type ReminderSettings, type Weekday } from '../lib/reminders';
@@ -85,15 +87,17 @@ function ImportBackup() {
     setParsed(null);
     if (!file) return;
     try {
+      const { parseBackup } = await loadBackup();
       setParsed(parseBackup(await file.text()));
     } catch (e) {
       setError((e as Error).message);
     }
   };
 
-  const apply = (mode: 'merge' | 'replace') => {
+  const apply = async (mode: 'merge' | 'replace') => {
     if (!parsed) return;
     if (mode === 'replace' && !confirm('지금 기기의 프로필·인바디·루틴·운동 기록을 백업 파일 내용으로 바꿀까요? 지금 데이터는 사라집니다.')) return;
+    const { mergeData } = await loadBackup();
     actions.importData(mode === 'merge' ? mergeData(getState().data, parsed.data) : parsed.data);
     setParsed(null);
     setDone(mode === 'merge' ? '백업을 지금 기록에 합쳤습니다.' : '백업으로 복원했습니다.');
@@ -135,7 +139,9 @@ export default function Settings() {
   if (!account) return null;
 
   const exportJson = () => {
-    saveTextFile(`minimal-pt-${isoDate()}.json`, backupJson({ name: account.name, provider: account.provider }, data)).catch((e: Error) => {
+    loadBackup()
+      .then(({ backupJson }) => saveTextFile(`minimal-pt-${isoDate()}.json`, backupJson({ name: account.name, provider: account.provider }, data)))
+      .catch((e: Error) => {
       // 공유 시트를 닫은 경우도 여기로 온다. 그때는 알릴 필요가 없다.
       if (!/cancel/i.test(e.message)) alert(`내보내기에 실패했습니다: ${e.message}`);
     });

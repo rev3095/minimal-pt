@@ -4,13 +4,15 @@ import { HowTo } from '../components/HowTo';
 import { Card, Empty, Segmented, StatusChip, type Tone } from '../components/ui';
 import type { BodyAnalysis } from '../lib/body';
 import { useDerived } from '../lib/derived';
-import { evaluateRoutine, type RoutineEvaluation, type Status } from '../lib/evaluate';
+import { evaluateRoutine, sessionsPerWeek, type RoutineEvaluation, type Status } from '../lib/evaluate';
 import { EXERCISES, exerciseById, exerciseName, prescription } from '../lib/exercises';
 import { GOAL_DESC, GOAL_LABEL, MUSCLES, MUSCLE_LABEL, round, uid } from '../lib/format';
 import { sourceById, sourcesIn } from '../lib/sources';
 
 const SOURCES = sourcesIn('training');
-import { CARDIO_BY_GOAL, WHO_CARDIO_MAX, WHO_CARDIO_MIN, cardioMinutes, recommendPrograms, toRoutine, type Recommendation } from '../lib/programs';
+import { adaptProgram, withAdaptation } from '../lib/adapt';
+import { CARDIO_BY_GOAL, WHO_CARDIO_MAX, WHO_CARDIO_MIN, cardioMinutes, recommendPrograms, toRoutine, type Program, type Recommendation } from '../lib/programs';
+import { PURPOSE_LABEL, volumePlan, type Purpose, type VolumePlan } from '../lib/volume';
 import { actions } from '../lib/store';
 import type { Goal, Profile, Routine as RoutineT, RoutineDay } from '../lib/types';
 
@@ -40,9 +42,12 @@ function GoalPicker({ profile, analysis, hasRoutine }: { profile: Profile; analy
   );
 }
 
-function ProgramCard({ rec, best, onPick }: { rec: Recommendation; best: boolean; onPick: () => void }) {
+function ProgramCard({ rec, best, plan, homeOnly, onPick }: { rec: Recommendation; best: boolean; plan: VolumePlan; homeOnly: boolean; onPick: (p: Program) => void }) {
   const p = rec.program;
   const fit = Math.max(0, Math.min(100, Math.round(rec.score)));
+  const adapted = useMemo(() => adaptProgram(p, plan, homeOnly), [p, plan, homeOnly]);
+  const archive = p.source === 'archive';
+  const rotates = p.days.length !== p.daysPerWeek;
   return (
     <Card>
       <div className="row between" style={{ alignItems: 'flex-start' }}>
@@ -51,6 +56,14 @@ function ProgramCard({ rec, best, onPick }: { rec: Recommendation; best: boolean
             <span className="title-lg">{p.name}</span>
             {best && <span className="chip solid">추천</span>}
           </div>
+          {archive ? (
+            <p className="tiny muted" style={{ marginTop: 2 }}>
+              {p.author} ·{' '}
+              <a href={p.sourceUrl} target="_blank" rel="noreferrer">
+                원문
+              </a>
+            </p>
+          ) : null}
           <p className="small dim" style={{ marginTop: 2 }}>
             {p.summary}
           </p>
@@ -61,6 +74,14 @@ function ProgramCard({ rec, best, onPick }: { rec: Recommendation; best: boolean
         </div>
       </div>
       <div className="row wrap" style={{ gap: 6, margin: '10px 0' }}>
+        {archive && p.purposes?.map((x) => (
+          <span key={x} className="chip solid">
+            {PURPOSE_LABEL[x]}
+          </span>
+        ))}
+        <span className="chip">
+          주 {p.daysPerWeek}회{rotates ? ` · ${p.days.length}개 운동일 교대` : ''}
+        </span>
         {p.days.map((d, i) => (
           <span key={i} className="chip">
             {d.name}
@@ -83,12 +104,49 @@ function ProgramCard({ rec, best, onPick }: { rec: Recommendation; best: boolean
           ))}
         </div>
       )}
-      <p className="tiny muted" style={{ marginTop: 10 }}>
-        근거: {p.basis} ({p.refs.map((id) => sourceById(id).label).join(', ')})
-      </p>
-      <button className={`btn block ${best ? 'primary' : ''}`} style={{ marginTop: 14 }} onClick={onPick}>
-        이 프로그램으로 시작
-      </button>
+      {archive ? (
+        <details className="howto" style={{ marginTop: 10 }}>
+          <summary className="small">진행 방식과 참고</summary>
+          <p className="small dim" style={{ marginTop: 6 }}>
+            <b>진행</b> {p.progression}
+          </p>
+          <p className="tiny muted" style={{ marginTop: 6 }}>
+            {p.notes}
+          </p>
+        </details>
+      ) : (
+        <p className="tiny muted" style={{ marginTop: 10 }}>
+          근거: {p.basis} ({p.refs.map((id) => sourceById(id).label).join(', ')})
+        </p>
+      )}
+      {adapted.changes.length > 0 && (
+        <div className="notice" style={{ marginTop: 10 }}>
+          <div className="small" style={{ fontWeight: 600 }}>
+            {PURPOSE_LABEL[plan.purpose]} 목적에 맞춰 보완하면
+          </div>
+          <ul className="bullets" style={{ marginTop: 4 }}>
+            {adapted.changes.map((c) => (
+              <li key={c}>{c}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="row" style={{ gap: 8, marginTop: 14 }}>
+        {adapted.changes.length > 0 ? (
+          <>
+            <button className={`btn grow ${best ? 'primary' : ''}`} onClick={() => onPick(withAdaptation(p, adapted))}>
+              보완해서 시작
+            </button>
+            <button className="btn grow" onClick={() => onPick(p)}>
+              원본 그대로
+            </button>
+          </>
+        ) : (
+          <button className={`btn block ${best ? 'primary' : ''}`} onClick={() => onPick(p)}>
+            이 프로그램으로 시작
+          </button>
+        )}
+      </div>
     </Card>
   );
 }
@@ -149,7 +207,7 @@ function EvaluationCard({ ev }: { ev: RoutineEvaluation }) {
 function VolumeCard({ ev }: { ev: RoutineEvaluation }) {
   const max = Math.max(24, ...MUSCLES.map((m) => Math.max(ev.weeklySets[m], ev.targets[m][1]))) * 1.08;
   return (
-    <Card title="부위별 주간 세트" sub={`총 ${ev.totalSets}세트 · 협응근은 0.5세트로 계산`}>
+    <Card title="부위별 주간 세트" sub={`${PURPOSE_LABEL[ev.purpose]} 기준 · 총 ${ev.totalSets}세트 · 협응근은 0.5세트로 계산`}>
       {MUSCLES.map((m) => {
         const v = ev.weeklySets[m];
         const [lo, hi] = ev.targets[m];
@@ -168,8 +226,17 @@ function VolumeCard({ ev }: { ev: RoutineEvaluation }) {
         );
       })}
       <p className="tiny muted" style={{ marginTop: 6 }}>
-        연한 띠가 현재 경력·목표의 권장 범위입니다.
+        연한 띠가 경력·목표·나이·체성분으로 정한 권장 범위입니다. 성별로는 조정하지 않습니다(근육 증가율이 남녀 비슷).
       </p>
+      {ev.volumeNotes.length > 0 && (
+        <ul className="bullets" style={{ marginTop: 6 }}>
+          {ev.volumeNotes.map((n) => (
+            <li key={n} className="tiny">
+              {n}
+            </li>
+          ))}
+        </ul>
+      )}
     </Card>
   );
 }
@@ -245,8 +312,10 @@ export default function Routine() {
   const routine = data.routine;
   const [choosing, setChoosing] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [library, setLibrary] = useState<'app' | 'archive'>('app');
+  const [purposeFilter, setPurposeFilter] = useState<Purpose | 'all'>('all');
   const recs = useMemo(() => (profile && analysis ? recommendPrograms(profile, analysis) : []), [profile, analysis]);
-  const ev = useMemo(() => (routine && profile ? evaluateRoutine(routine, profile.level, goal, age) : null), [routine, profile, goal, age]);
+  const ev = useMemo(() => (routine && profile ? evaluateRoutine(routine, profile.level, goal, age, analysis ?? undefined) : null), [routine, profile, goal, age, analysis]);
 
   if (!profile || !analysis) {
     return (
@@ -267,15 +336,20 @@ export default function Routine() {
     );
   }
 
-  const pick = (rec: Recommendation) => {
-    if (routine && !confirm(`현재 루틴(${routine.name})을 ${rec.program.name}(으)로 바꿀까요? 운동 기록은 그대로 남습니다.`)) return;
-    actions.setRoutine(toRoutine(rec.program, goal));
+  const pick = (program: Program) => {
+    if (routine && !confirm(`현재 루틴(${routine.name})을 ${program.name}(으)로 바꿀까요? 운동 기록은 그대로 남습니다.`)) return;
+    actions.setRoutine(toRoutine(program, goal));
     setChoosing(false);
     window.scrollTo(0, 0);
   };
 
+  const plan = volumePlan({ level: profile.level, goal, age, fatLevel: analysis.fatLevel, muscleLevel: analysis.muscleLevel });
+
   if (!routine || choosing) {
-    const visible = showAll ? recs : recs.slice(0, 3);
+    const pool = recs.filter((r) => (library === 'archive' ? r.program.source === 'archive' : r.program.source !== 'archive'));
+    const filtered = library === 'archive' && purposeFilter !== 'all' ? pool.filter((r) => r.program.purposes?.includes(purposeFilter)) : pool;
+    const visible = showAll || library === 'archive' ? filtered : filtered.slice(0, 3);
+    const archiveCount = recs.filter((r) => r.program.source === 'archive').length;
     return (
       <>
         <div className="page-head">
@@ -292,14 +366,42 @@ export default function Routine() {
           )}
         </div>
         <GoalPicker profile={profile} analysis={analysis} hasRoutine={false} />
+        <Segmented
+          value={library}
+          onChange={(v) => {
+            setLibrary(v);
+            setShowAll(false);
+          }}
+          label="프로그램 종류"
+          options={[
+            { value: 'app' as const, label: '앱 추천 프로그램' },
+            { value: 'archive' as const, label: `해외 유명 루틴 ${archiveCount}` },
+          ]}
+        />
+        {library === 'archive' && (
+          <>
+            <p className="small dim">
+              Starting Strength·5/3/1·PHUL 같은 공개 프로그램의 구조를 요약했습니다. 원본 그대로 하거나, 지금 목적({PURPOSE_LABEL[plan.purpose]}
+              )의 부위별 권장 세트에 맞게 보완해서 시작할 수 있습니다.
+            </p>
+            <div className="row wrap" style={{ gap: 6 }}>
+              {(['all', 'strength', 'hypertrophy', 'health'] as const).map((x) => (
+                <button key={x} className={`chip ${purposeFilter === x ? 'solid' : ''}`} style={{ cursor: 'pointer' }} aria-pressed={purposeFilter === x} onClick={() => setPurposeFilter(x)}>
+                  {x === 'all' ? '전체' : PURPOSE_LABEL[x]}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
         <div className="cols">
           {visible.map((r, i) => (
-            <ProgramCard key={r.program.id} rec={r} best={i === 0} onPick={() => pick(r)} />
+            <ProgramCard key={r.program.id} rec={r} best={i === 0} plan={plan} homeOnly={profile.equipment === 'home'} onPick={pick} />
           ))}
+          {visible.length === 0 && <p className="small dim">이 조건에 맞는 프로그램이 없습니다. {profile.equipment === 'home' ? '해외 루틴은 대부분 헬스장 기준입니다.' : ''}</p>}
         </div>
-        {recs.length > 3 && (
+        {library === 'app' && filtered.length > 3 && (
           <button className="btn ghost block" onClick={() => setShowAll(!showAll)}>
-            {showAll ? '추천 3개만 보기' : `다른 프로그램 ${recs.length - 3}개 더 보기`}
+            {showAll ? '추천 3개만 보기' : `다른 프로그램 ${filtered.length - 3}개 더 보기`}
           </button>
         )}
         <SourcesCard />
@@ -317,7 +419,7 @@ export default function Routine() {
         <div>
           <h1>{routine.name}</h1>
           <p>
-            주 {routine.days.length}일 · 목표 {GOAL_LABEL[goal]}
+            주 {sessionsPerWeek(routine)}회{routine.perWeek ? ` · ${routine.days.length}개 운동일 교대` : ''} · 목표 {GOAL_LABEL[goal]}
           </p>
         </div>
         <button className="btn sm" onClick={() => setChoosing(true)}>

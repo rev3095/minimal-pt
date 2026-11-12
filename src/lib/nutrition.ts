@@ -234,6 +234,7 @@ export const PACE_RANGE: Record<Goal, [number, number]> = {
   bulk: [0.25, 0.5],
   recomp: [-0.5, 0],
   maintain: [-0.25, 0.25],
+  strength: [-0.25, 0.25],
 };
 
 export interface PaceCheck {
