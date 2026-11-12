@@ -9,7 +9,7 @@
 | (로그인 전) | Login | 이름만 넣는 로컬 로그인, 구글 로그인(설정 시), 샘플 데이터 체험 |
 | (프로필 없음) | Onboarding | 성별·생년·경력·주당 운동 일수·장비 등 프로필 입력 |
 | `#/home` | Home | 요약 대시보드 |
-| `#/inbody` | InBody | 결과지 칸 순서대로 입력(22개 항목), 결과지 사진·인바디 앱 스크린샷을 읽어 바로 저장, 이력 |
+| `#/inbody` | InBody | 결과지 칸 순서대로 직접 입력(22개 항목, 필수 3개), 이력. 사진 판독은 만들어 두고 꺼 둠 |
 | `#/routine` | Routine | 프로그램 추천과 오늘의 운동 진행 |
 | `#/log` | Log | 운동 진행(증량 안내·자세 요령)과 기록 |
 | `#/guide` | Guide | 식단(목표 열량·단백질, 하루 식단 예시)과 종목별 운동 방법 |
@@ -61,7 +61,9 @@ npm run app:assets    # 앱 아이콘·스플래시 다시 만들기 (scripts/ma
 | `ANTHROPIC_API_KEY` | 서버(vite dev/preview)만 | Claude 비전 판독용(`VITE_INBODY_READER=claude` 일 때). 브라우저 번들에 포함되지 않음 |
 | `VITE_API_BASE` | 앱 빌드 | 앱에서 쓸 판독 서버 주소. 웹은 비워 두면 같은 출처(`/api`) 사용 |
 
-## 인바디 사진 판독
+## 인바디 사진 판독 (지금은 꺼 둠)
+
+판독 방식을 정할 때까지 `src/lib/features.ts`의 `PHOTO_IMPORT_ENABLED = false`로 꺼 두었습니다. 화면에는 직접 입력만 보이고, OCR 엔진 파일도 앱에 싣지 않습니다. 켤 때는 그 값을 `true`로 바꾸고 `package.json`에 `"predev": "npm run ocr:assets"`, `"prebuild": "npm run ocr:assets"`를 넣습니다.
 
 기본은 **기기 안에서 도는 글자 인식(OCR)** 입니다. 서버·API 키가 필요 없고, 사진은 기기 밖으로 나가지 않으며, 앱에서는 인터넷 없이도 동작합니다.
 

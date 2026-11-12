@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
+import { PHOTO_IMPORT_ENABLED } from '../lib/features';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MeterRow, TrendChart } from '../components/charts';
 import { Card, Field, NumberInput, Segmented, Stat, StatusChip, num, type Tone } from '../components/ui';
 import { FAT_LEVEL_TEXT, MUSCLE_LEVEL_TEXT, NORMAL_RANGE, PBF_RANGE, SHAPE_TEXT, pbfOf, validateInBody, type BodyAnalysis } from '../lib/body';
@@ -68,6 +69,23 @@ function InBodyForm({
     onDone();
   };
 
+  // 휴대폰 키보드의 다음(Enter)을 누르면 저장하지 않고 다음 칸으로. 마지막 칸에서는 저장한다.
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const onKeyDown = (e: React.KeyboardEvent<HTMLFormElement>) => {
+    const t = e.target as HTMLElement;
+    if (e.key !== 'Enter' || t.tagName !== 'INPUT') return;
+    const inputs = [...(formRef.current?.querySelectorAll<HTMLInputElement>('input.input') ?? [])].filter((x) => x.offsetParent !== null);
+    const i = inputs.indexOf(t as HTMLInputElement);
+    if (i >= 0 && i < inputs.length - 1) {
+      e.preventDefault();
+      inputs[i + 1]!.focus();
+    }
+  };
+  // 새로 입력할 때는 체중 칸부터
+  useEffect(() => {
+    if (!initial && !prefill) formRef.current?.querySelector<HTMLInputElement>('.sheet-section input.input')?.focus();
+  }, [initial, prefill]);
+
   const field = (k: FieldKey) => (
     <Field key={k} label={FIELD[k].label}>
       <NumberInput value={vals[k] ?? ''} onChange={(v) => set(k, v)} unit={FIELD[k].unit || undefined} />
@@ -76,7 +94,7 @@ function InBodyForm({
 
   return (
     <Card title={initial ? '기록 수정' : '인바디 입력'} sub="결과지 칸 이름 그대로 나눴습니다. 맨 위 세 칸만 있으면 됩니다">
-      <form className="stack" onSubmit={submit}>
+      <form ref={formRef} className="stack" onSubmit={submit} onKeyDown={onKeyDown}>
         {prefillNote && <div className="notice">{prefillNote}</div>}
         <Field label="측정일">
           <input className="input" type="date" value={date} max={isoDate()} onChange={(e) => setDate(e.target.value)} />
@@ -319,12 +337,12 @@ export default function InBody() {
               setOutcome(null);
             }}
           >
-            직접 입력
+            {PHOTO_IMPORT_ENABLED ? '직접 입력' : '새 측정 입력'}
           </button>
         )}
       </div>
 
-      {!editing && !outcome?.prefill && (
+      {PHOTO_IMPORT_ENABLED && !editing && !outcome?.prefill && (
         <PhotoImport
           profile={profile}
           records={records}

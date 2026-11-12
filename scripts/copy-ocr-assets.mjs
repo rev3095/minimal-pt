@@ -1,5 +1,5 @@
 // 글자 인식(OCR) 엔진 파일을 public/ocr 로 복사한다. 앱·웹이 인터넷 없이도 결과지를 읽게 하려고
-// CDN 대신 직접 싣는다. dev·build 전에 자동으로 돈다(package.json 의 predev/prebuild).
+// CDN 대신 직접 싣는다. 사진 판독(src/lib/features.ts)을 켤 때 predev·prebuild 에서 돌게 한다. 지금은 `npm run ocr:assets` 로 수동 실행.
 //  - worker.min.js            : tesseract.js 워커
 //  - core/*-lstm.wasm.js      : 인식 엔진(WebAssembly). 기기 성능에 맞는 것 하나만 내려받아 쓴다
 //  - lang/{kor,eng}.traineddata    : 한글·영문 인식 데이터(정확도와 크기 균형이 맞는 best_int).

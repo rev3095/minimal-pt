@@ -70,6 +70,7 @@ export function NumberInput({ value, onChange, unit, placeholder, small }: { val
     <input
       className={`input ${small ? 'sm' : ''}`}
       inputMode="decimal"
+      enterKeyHint="next"
       value={value}
       placeholder={placeholder}
       onChange={(e) => onChange(e.target.value.replace(',', '.').replace(/[^0-9.]/g, ''))}
