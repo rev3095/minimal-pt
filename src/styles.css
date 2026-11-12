@@ -911,6 +911,21 @@ details > summary {
 details > summary::-webkit-details-marker {
   display: none;
 }
+/* 자세 요령: 눌러서 펼친다는 걸 보이게 */
+.howto > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  font-weight: 550;
+}
+.howto > summary::after {
+  content: '▾';
+  font-size: 11px;
+}
+.howto[open] > summary::after {
+  content: '▴';
+}
 .score-ring {
   display: flex;
   align-items: baseline;
