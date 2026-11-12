@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react';
 import { MeterRow } from '../components/charts';
+import { HowTo } from '../components/HowTo';
 import { Card, Empty, Segmented, StatusChip, type Tone } from '../components/ui';
 import type { BodyAnalysis } from '../lib/body';
 import { useDerived } from '../lib/derived';
 import { evaluateRoutine, type RoutineEvaluation, type Status } from '../lib/evaluate';
 import { EXERCISES, exerciseById, exerciseName, prescription } from '../lib/exercises';
 import { GOAL_DESC, GOAL_LABEL, MUSCLES, MUSCLE_LABEL, round, uid } from '../lib/format';
-import { SOURCES, sourceById } from '../lib/sources';
+import { sourceById, sourcesIn } from '../lib/sources';
+
+const SOURCES = sourcesIn('training');
 import { CARDIO_BY_GOAL, WHO_CARDIO_MAX, WHO_CARDIO_MIN, cardioMinutes, recommendPrograms, toRoutine, type Recommendation } from '../lib/programs';
 import { actions } from '../lib/store';
 import type { Goal, Profile, Routine as RoutineT, RoutineDay } from '../lib/types';
@@ -201,6 +204,7 @@ function DayEditor({ day, onChange, onRemove, homeOnly }: { day: RoutineDay; onC
             <div className="tiny muted">
               {prescription(ex.exerciseId, ex.sets, ex.reps)} · {MUSCLE_LABEL[exerciseById(ex.exerciseId)?.primary ?? 'core']}
             </div>
+            <HowTo exerciseId={ex.exerciseId} homeOnly={homeOnly} label="방법" />
           </div>
           <div className="stepper" aria-label={`${exerciseName(ex.exerciseId)} 세트 수`}>
             <button className="icon-btn" onClick={() => setSets(i, -1)} disabled={ex.sets <= 1} aria-label="세트 줄이기">

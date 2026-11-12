@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ColumnChart } from '../components/charts';
+import { HowTo } from '../components/HowTo';
 import { Card, Empty, NumberInput, Stat } from '../components/ui';
 import { useDerived } from '../lib/derived';
 import { exerciseById, exerciseName } from '../lib/exercises';
@@ -11,7 +12,7 @@ import type { WorkoutDraft, WorkoutLog } from '../lib/types';
 
 const HINT_DOT = { first: 'warn', increase: 'good', hold: 'warn', reduce: 'bad' } as const;
 
-function ActiveWorkout({ draft, logs }: { draft: WorkoutDraft; logs: WorkoutLog[] }) {
+function ActiveWorkout({ draft, logs, homeOnly }: { draft: WorkoutDraft; logs: WorkoutLog[]; homeOnly: boolean }) {
   const [error, setError] = useState('');
   const patchSet = (ei: number, si: number, key: 'weight' | 'reps', v: string) =>
     actions.setDraft({
@@ -84,6 +85,9 @@ function ActiveWorkout({ draft, logs }: { draft: WorkoutDraft; logs: WorkoutLog[
               <button className="btn ghost sm" style={{ marginTop: 8 }} onClick={() => addSet(ei)}>
                 + 세트 추가
               </button>
+              <div style={{ marginTop: 10 }}>
+                <HowTo exerciseId={ex.exerciseId} homeOnly={homeOnly} />
+              </div>
             </Card>
           );
         })}
@@ -151,7 +155,7 @@ export default function Log() {
   const [shown, setShown] = useState(10);
   const weeks = useMemo(() => weeklyStats(logs, 8), [logs]);
 
-  if (draft) return <ActiveWorkout draft={draft} logs={logs} />;
+  if (draft) return <ActiveWorkout draft={draft} logs={logs} homeOnly={data.profile?.equipment === 'home'} />;
 
   const nextIdx = routine ? nextDayIndex(routine, logs) : 0;
   const thisWeek = weeks[weeks.length - 1]!;

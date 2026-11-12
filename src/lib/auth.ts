@@ -2,10 +2,12 @@
 //
 // 주의: 지금은 구글이 준 ID 토큰을 브라우저에서 풀어 "누구인지"만 확인한다. 데이터가 이 기기에만
 // 저장되는 동안은 충분하지만, 서버에 저장하기 시작하면 토큰을 반드시 서버에서 검증해야 한다.
+import { isNativeApp } from './platform';
 import type { Account } from './types';
 
 export const GOOGLE_CLIENT_ID: string = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '';
-export const googleEnabled = GOOGLE_CLIENT_ID.length > 0;
+// 구글 웹 로그인(GIS)은 앱 웹뷰에서 막히므로 앱에서는 끈다. 앱용 구글 로그인은 네이티브 플러그인이 필요하다.
+export const googleEnabled = GOOGLE_CLIENT_ID.length > 0 && !isNativeApp;
 
 export function localAccount(name: string): Account {
   const clean = name.trim();

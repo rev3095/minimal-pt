@@ -90,6 +90,9 @@ export default function Home() {
               <Stat label="단백질" value={analysis.proteinG} unit="g" />
               <Stat label="유지 열량" value={(Math.round(analysis.tdee / 10) * 10).toLocaleString('ko-KR')} unit="kcal" />
             </div>
+            <a className="btn block sm" style={{ marginTop: 12 }} href="#/guide?tab=diet">
+              식단 예시 보기
+            </a>
           </Card>
         </div>
 

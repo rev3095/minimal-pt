@@ -2,6 +2,7 @@ import { Icon, Logo } from './components/ui';
 import { useRoute, type Route } from './lib/router';
 import { useStore } from './lib/store';
 import Compare from './pages/Compare';
+import Guide from './pages/Guide';
 import Home from './pages/Home';
 import InBody from './pages/InBody';
 import Log from './pages/Log';
@@ -10,15 +11,16 @@ import Onboarding from './pages/Onboarding';
 import Routine from './pages/Routine';
 import Settings from './pages/Settings';
 
-const TABS: { route: Route; label: string; icon: 'home' | 'body' | 'routine' | 'log' | 'compare' }[] = [
+const TABS: { route: Route; label: string; icon: 'home' | 'body' | 'routine' | 'log' | 'guide' | 'compare' }[] = [
   { route: 'home', label: '홈', icon: 'home' },
   { route: 'inbody', label: '인바디', icon: 'body' },
   { route: 'routine', label: '루틴', icon: 'routine' },
   { route: 'log', label: '기록', icon: 'log' },
+  { route: 'guide', label: '가이드', icon: 'guide' },
   { route: 'compare', label: '비교', icon: 'compare' },
 ];
 
-const PAGES: Record<Route, React.ComponentType> = { home: Home, inbody: InBody, routine: Routine, log: Log, compare: Compare, settings: Settings };
+const PAGES: Record<Route, React.ComponentType> = { home: Home, inbody: InBody, routine: Routine, log: Log, guide: Guide, compare: Compare, settings: Settings };
 
 export default function App() {
   const { account, data } = useStore();

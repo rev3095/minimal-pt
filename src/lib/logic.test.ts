@@ -3,7 +3,9 @@ import { analyze, validateInBody } from './body';
 import { getCohort, percentileBelow, topPercent } from './cohort';
 import { demoData } from './demo';
 import { countSets, evaluateRoutine } from './evaluate';
-import { exerciseById } from './exercises';
+import { EXERCISES, exerciseById } from './exercises';
+import { GUIDES, alternativesFor, guideOf } from './guides';
+import { PLAN_COUNT, dayPlan, macroSplit, proteinPerMeal } from './nutrition';
 import { weekStart } from './format';
 import { progressInsight } from './progress';
 import { CARDIO_BY_GOAL, PROGRAMS, WHO_CARDIO_MAX, WHO_CARDIO_MIN, cardioMinutes, programById, recommendPrograms, toRoutine } from './programs';
@@ -72,6 +74,57 @@ describe('점진적 과부하', () => {
     const d = startDraft({ id: 'd', name: 'A', exercises: [{ exerciseId: 'squat', sets: 3, reps: [6, 10] }] }, [log('2026-01-01', 'squat', [[40, 5], [100, 10], [100, 10]])]);
     expect(d.exercises[0]!.sets.map((s) => s.weight)).toEqual(['40', '105', '105']);
     expect(d.exercises[0]!.hint?.kind).toBe('increase');
+  });
+});
+
+describe('운동 방법', () => {
+  it('모든 종목에 준비·동작·실수 안내가 있다', () => {
+    for (const x of EXERCISES) {
+      const gd = guideOf(x.id);
+      expect(gd, x.id).toBeDefined();
+      expect(gd!.setup.length * gd!.cues.length * gd!.mistakes.length, x.id).toBeGreaterThan(0);
+    }
+    expect(Object.keys(GUIDES).every((id) => exerciseById(id))).toBe(true);
+  });
+
+  it('대체 종목은 같은 주동근이고, 집이면 홈트 종목만', () => {
+    const alts = alternativesFor('bench');
+    expect(alts.length).toBeGreaterThan(0);
+    expect(alts.every((a) => a.primary === 'chest' && a.id !== 'bench')).toBe(true);
+    expect(alternativesFor('squat', true).every((a) => a.home)).toBe(true);
+  });
+});
+
+describe('식단', () => {
+  it('하루 예시는 열량 ±10%, 단백질은 목표 이상(최대 +15%), 지방 15–35%', () => {
+    for (const [kcal, protein] of [[2420, 150], [1600, 130], [3000, 140], [1900, 110]] as const) {
+      for (let v = 0; v < PLAN_COUNT; v++) {
+        const d = dayPlan(kcal, protein, v);
+        expect(Math.abs(d.kcal - kcal) / kcal, `${kcal}/${protein}#${v} kcal ${Math.round(d.kcal)}`).toBeLessThanOrEqual(0.1);
+        expect(d.protein / protein, `${kcal}/${protein}#${v} protein ${Math.round(d.protein)}`).toBeGreaterThanOrEqual(0.95);
+        expect(d.protein / protein, `${kcal}/${protein}#${v} protein ${Math.round(d.protein)}`).toBeLessThanOrEqual(1.15);
+        expect(d.fatPct, `${kcal}/${protein}#${v} fat`).toBeGreaterThanOrEqual(15);
+        expect(d.fatPct, `${kcal}/${protein}#${v} fat`).toBeLessThanOrEqual(35);
+        expect(d.meals.every((m) => m.items.every((i) => i.grams > 0))).toBe(true);
+      }
+    }
+  });
+
+  it('목표별 단백질은 체중당 1.6–2.2g 범위 (Morton 2018, ISSN 2017)', () => {
+    for (const goal of ['cut', 'recomp', 'bulk', 'maintain'] as const) {
+      const a = analyze(profile({ goalOverride: goal }), rec(75, 33, 15));
+      expect(a.proteinG / 75, goal).toBeGreaterThanOrEqual(1.55);
+      expect(a.proteinG / 75, goal).toBeLessThanOrEqual(2.2);
+    }
+  });
+
+  it('끼니당 단백질은 20–40g, 지방은 열량의 25%', () => {
+    expect(proteinPerMeal(50)).toEqual([20, 20]);
+    expect(proteinPerMeal(80)).toEqual([20, 32]);
+    expect(proteinPerMeal(120)).toEqual([30, 40]);
+    const m = macroSplit(2000, 150);
+    expect(m.fatG * 9 / 2000).toBeCloseTo(0.25, 1);
+    expect(m.proteinG * 4 + m.fatG * 9 + m.carbG * 4).toBeCloseTo(2000, -1);
   });
 });
 
@@ -186,6 +239,13 @@ describe('프로그램', () => {
     const p = profile({ level: 'advanced', daysPerWeek: 6 });
     const recs = recommendPrograms(p, analyze(p, rec(72, 33, 9)));
     expect(recs[0]!.program.id).toBe('ppl6');
+  });
+
+  it('50대 이상 입문자에게는 관절 친화 전신 3일을 먼저 권하고, 젊은 층에는 아니다', () => {
+    const old = profile({ birthYear: new Date().getFullYear() - 60 });
+    expect(recommendPrograms(old, analyze(old, rec(70, 27, 18)))[0]!.program.id).toBe('senior3');
+    const young = profile();
+    expect(recommendPrograms(young, analyze(young, rec(70, 30, 14)))[0]!.program.id).not.toBe('senior3');
   });
 
   it('장비가 집이면 홈트만 추천한다', () => {

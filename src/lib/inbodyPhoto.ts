@@ -1,5 +1,6 @@
 // 인바디 결과지 사진을 서버(/api/inbody/read)로 보내 수치를 읽어 온다.
 // 읽은 값은 입력 칸을 채우기만 하고, 저장은 사용자가 확인한 뒤에 한다.
+import { apiUrl, serverAvailable } from './platform';
 
 export interface SheetResult {
   is_inbody_sheet: boolean;
@@ -30,6 +31,7 @@ async function toJpegBase64(file: File, maxSide = 1800): Promise<string> {
 }
 
 export async function readInBodyPhoto(file: File): Promise<SheetResult> {
+  if (!serverAvailable) throw new Error('앱에서 사진 판독을 쓰려면 판독 서버 주소(VITE_API_BASE)를 설정해야 합니다. 수치를 직접 입력해 주세요.');
   let data: string;
   try {
     data = await toJpegBase64(file);
@@ -39,7 +41,7 @@ export async function readInBodyPhoto(file: File): Promise<SheetResult> {
 
   let res: Response;
   try {
-    res = await fetch('/api/inbody/read', {
+    res = await fetch(apiUrl('/api/inbody/read'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ mediaType: 'image/jpeg', data }),

@@ -26,6 +26,8 @@ export interface Program {
   goalFit: Record<Goal, number>;
   /** 머신·덤벨 위주라 관절 부담이 적고 배우기 쉬움 */
   jointFriendly?: boolean;
+  /** 50대 이상을 위한 구성 (NSCA 2019) */
+  forOlder?: boolean;
   days: { name: string; rows: Row[] }[];
 }
 
@@ -459,6 +461,145 @@ export const PROGRAMS: Program[] = [
       },
     ],
   },
+  {
+    id: 'home2',
+    name: '홈트 미니멀 2일',
+    summary: '주 2회, 덤벨과 맨몸으로 전신을 한 번에.',
+    basis: '덤벨·맨몸으로 전신을 주 2회 자극하는 최소 구성입니다. 부위당 주 6–7세트로 입문과 유지에 맞고, 근비대 권장량(약 10세트)보다는 적습니다.',
+    refs: ['acsm2026', 'who2020', 'freq2016'],
+    daysPerWeek: 2,
+    equipment: 'home',
+    levels: ['beginner', 'intermediate'],
+    goalFit: { cut: 16, recomp: 15, bulk: 10, maintain: 25 },
+    jointFriendly: true,
+    days: [
+      {
+        name: '전신 A',
+        rows: [
+          ['goblet_squat', 3, 10, 15],
+          ['pushup', 3, 8, 15],
+          ['db_row', 3, 8, 12],
+          ['db_rdl', 3, 10, 15],
+          ['db_ohp', 2, 8, 12],
+          ['plank', 2, 30, 60],
+        ],
+      },
+      {
+        name: '전신 B',
+        rows: [
+          ['lunge', 3, 10, 12],
+          ['db_press', 3, 8, 12],
+          ['db_row', 3, 8, 12],
+          ['glute_bridge', 3, 12, 20],
+          ['lateral', 2, 12, 15],
+          ['crunch', 2, 12, 20],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'senior3',
+    name: '50+ 관절 친화 전신 3일',
+    summary: '머신 위주 전신 운동. 10–15회로 무리 없이 근력과 근육을 지킵니다.',
+    basis: '고령자 저항운동 성명에 따라 주 2–3회 전신, 큰 근육 부위당 주 8–10세트, 10–15회 반복으로 구성했습니다. 균형이 불안하면 머신을, 통증이 없는 범위에서만 움직입니다.',
+    refs: ['nsca2019', 'acsm2026', 'who2020'],
+    daysPerWeek: 3,
+    equipment: 'gym',
+    levels: ['beginner', 'intermediate'],
+    goalFit: { cut: 20, recomp: 20, bulk: 14, maintain: 22 },
+    jointFriendly: true,
+    forOlder: true,
+    days: [
+      {
+        name: '전신 A',
+        rows: [
+          ['leg_press', 3, 10, 15],
+          ['chest_press', 3, 10, 15],
+          ['seated_row', 3, 10, 15],
+          ['leg_curl', 3, 10, 15],
+          ['db_ohp', 2, 10, 12],
+          ['plank', 2, 20, 40],
+        ],
+      },
+      {
+        name: '전신 B',
+        rows: [
+          ['goblet_squat', 3, 10, 12],
+          ['lat_pulldown', 3, 10, 15],
+          ['incline_db', 2, 10, 12],
+          ['hip_thrust', 3, 10, 15],
+          ['face_pull', 2, 12, 15],
+          ['calf_raise', 2, 12, 15],
+        ],
+      },
+      {
+        name: '전신 C',
+        rows: [
+          ['leg_press', 3, 10, 15],
+          ['chest_press', 3, 10, 15],
+          ['seated_row', 3, 10, 15],
+          ['db_rdl', 3, 10, 12],
+          ['lateral', 3, 12, 15],
+          ['crunch', 2, 10, 15],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'strength4',
+    name: '근력 중심 상·하체 4일',
+    summary: '스쿼트·벤치·데드리프트·프레스를 무겁게. 근력을 올리는 데 집중합니다.',
+    basis: '근력 향상에는 무거운 부하(최대 반복 6회 안팎)가 가장 효과적이라는 근거에 따라 주요 종목을 3–6회로, 보조 종목은 6–12회로 두고 부위당 주 2회를 맞췄습니다.',
+    refs: ['acsm2026', 'load2021', 'freq2016', 'acsm2009'],
+    daysPerWeek: 4,
+    equipment: 'gym',
+    levels: ['intermediate', 'advanced'],
+    goalFit: { cut: 14, recomp: 18, bulk: 20, maintain: 23 },
+    days: [
+      {
+        name: '상체 A',
+        rows: [
+          ['bench', 5, 3, 6],
+          ['bb_row', 4, 5, 8],
+          ['ohp', 3, 5, 8],
+          ['pullup', 3, 5, 8],
+          ['pushdown', 2, 8, 12],
+        ],
+      },
+      {
+        name: '하체 A',
+        rows: [
+          ['squat', 5, 3, 6],
+          ['rdl', 3, 6, 8],
+          ['leg_press', 3, 8, 12],
+          ['calf_raise', 3, 8, 12],
+          ['plank', 3, 30, 60],
+        ],
+      },
+      {
+        name: '상체 B',
+        rows: [
+          ['ohp', 4, 3, 6],
+          ['pullup', 4, 5, 8],
+          ['incline_db', 3, 6, 10],
+          ['db_press', 2, 8, 12],
+          ['seated_row', 3, 8, 10],
+          ['lateral', 3, 10, 15],
+          ['curl', 2, 8, 12],
+        ],
+      },
+      {
+        name: '하체 B',
+        rows: [
+          ['deadlift', 4, 2, 5],
+          ['squat', 3, 5, 8],
+          ['hip_thrust', 3, 6, 10],
+          ['leg_curl', 3, 8, 12],
+          ['hanging_raise', 3, 8, 12],
+        ],
+      },
+    ],
+  },
 ];
 
 export const programById = (id: string) => PROGRAMS.find((p) => p.id === id);
@@ -542,10 +683,16 @@ export function recommendPrograms(profile: Profile, analysis: BodyAnalysis): Rec
         score += 10;
         reasons.push('체중 부담이 큰 지금은 머신·덤벨 위주가 관절에 안전합니다.');
       }
-      const perMuscleFreq = program.daysPerWeek >= 4 || program.id.startsWith('full') || program.id === 'cut3' || program.id === 'home3';
+      const perMuscleFreq = program.daysPerWeek >= 4 || program.id.startsWith('full') || ['cut3', 'home3', 'senior3'].includes(program.id);
       if (analysis.muscleLevel === 'low' && perMuscleFreq) {
         score += 8;
         reasons.push('근육이 부족한 체형이라 부위당 주 2회 이상 자극이 유리합니다.');
+      }
+      if (program.forOlder) {
+        if (age >= 50) {
+          score += 15;
+          reasons.push('50대 이상에 맞춘 관절 친화 구성입니다.');
+        } else score -= 10;
       }
       if (age >= 50 && program.daysPerWeek >= 5) {
         score -= 10;

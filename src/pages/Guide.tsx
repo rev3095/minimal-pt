@@ -1,0 +1,172 @@
+import { useState } from 'react';
+import { HowTo } from '../components/HowTo';
+import { Card, Empty, Segmented, Stat } from '../components/ui';
+import { useDerived } from '../lib/derived';
+import { EXERCISES } from '../lib/exercises';
+import { GOAL_LABEL, MUSCLES, MUSCLE_LABEL } from '../lib/format';
+import { DIET_TIPS, PLAN_COUNT, dayPlan, macroSplit, portionText, proteinPerMeal, weightPace } from '../lib/nutrition';
+import { sourcesIn, type SourceArea } from '../lib/sources';
+import type { Muscle } from '../lib/types';
+
+type Tab = 'diet' | 'exercise';
+
+const readTab = (): Tab => (location.hash.includes('tab=exercise') ? 'exercise' : 'diet');
+
+function Sources({ area, note }: { area: SourceArea; note: string }) {
+  const list = sourcesIn(area);
+  return (
+    <Card title="근거" sub={note}>
+      <div className="stack" style={{ gap: 10 }}>
+        {list.map((s) => (
+          <div key={s.id}>
+            <a className="small" href={s.url} target="_blank" rel="noreferrer">
+              {s.label}
+            </a>
+            <div className="tiny dim">{s.usedFor}</div>
+            <div className="tiny muted">{s.citation}</div>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+function Diet() {
+  const { latest, analysis, goal } = useDerived();
+  const [variant, setVariant] = useState(0);
+  if (!latest || !analysis) {
+    return (
+      <Empty
+        title="인바디 입력이 먼저입니다"
+        desc="체중과 제지방량을 알아야 열량과 단백질을 계산할 수 있습니다."
+        action={
+          <a className="btn primary" href="#/inbody">
+            인바디 입력하기
+          </a>
+        }
+      />
+    );
+  }
+  const macro = macroSplit(analysis.targetKcal, analysis.proteinG);
+  const [pLo, pHi] = proteinPerMeal(latest.weight);
+  const plan = dayPlan(analysis.targetKcal, analysis.proteinG, variant);
+
+  return (
+    <>
+      <div className="cols">
+        <div className="stack">
+          <Card title="하루 목표" sub={`목표 ${GOAL_LABEL[goal]} · 체중 ${latest.weight}kg`}>
+            <div className="stats four">
+              <Stat label="열량" value={analysis.targetKcal.toLocaleString('ko-KR')} unit="kcal" />
+              <Stat label="단백질" value={macro.proteinG} unit="g" />
+              <Stat label="지방" value={macro.fatG} unit="g" />
+              <Stat label="탄수화물" value={macro.carbG} unit="g" />
+            </div>
+            <ul className="bullets" style={{ marginTop: 12 }}>
+              <li>
+                단백질은 체중 1kg당 {Math.round((analysis.proteinG / latest.weight) * 10) / 10}g입니다. 끼니마다 {pLo}–{pHi}g씩 3–4번에 나눠 드세요.
+              </li>
+              <li>지방은 열량의 25%(권장 15–30%), 나머지는 탄수화물로 채웁니다.</li>
+              <li>{weightPace(goal, latest.weight)}</li>
+            </ul>
+          </Card>
+          <Card title="식단 원칙">
+            <ul className="list">
+              {DIET_TIPS.map((t) => (
+                <li key={t.title}>
+                  <div style={{ fontWeight: 550 }}>{t.title}</div>
+                  <p className="small dim" style={{ marginTop: 2 }}>
+                    {t.body}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+
+        <Card
+          title="하루 식단 예시"
+          sub={`약 ${Math.round(plan.kcal).toLocaleString('ko-KR')}kcal · 단백질 ${Math.round(plan.protein)}g · 지방 ${Math.round(plan.fatPct)}%`}
+          action={
+            <button className="btn sm" onClick={() => setVariant((variant + 1) % PLAN_COUNT)}>
+              다른 예시 ({variant + 1}/{PLAN_COUNT})
+            </button>
+          }
+        >
+          <ul className="list">
+            {plan.meals.map((m) => (
+              <li key={m.name}>
+                <div className="row between">
+                  <b>{m.name}</b>
+                  <span className="tiny muted">
+                    {Math.round(m.kcal)}kcal · 단백질 {Math.round(m.protein)}g
+                  </span>
+                </div>
+                <p className="small dim" style={{ marginTop: 2 }}>
+                  {m.items.map(portionText).join(', ')}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <p className="tiny muted" style={{ marginTop: 10 }}>
+            양은 익힌 무게 기준 근사치입니다. 같은 종류끼리(닭가슴살↔돼지 안심, 현미밥↔고구마) 바꿔도 됩니다. 질환이 있거나 식이 제한이 있으면 의사·영양사와 상의하세요.
+          </p>
+        </Card>
+      </div>
+      <Sources area="nutrition" note="열량·단백질 계산과 식단 예시에 쓴 기준입니다." />
+    </>
+  );
+}
+
+function Exercises() {
+  const { profile } = useDerived();
+  const homeOnly = profile?.equipment === 'home';
+  const [muscle, setMuscle] = useState<Muscle>('chest');
+  const list = EXERCISES.filter((x) => x.primary === muscle && (!homeOnly || x.home));
+  return (
+    <>
+      <Card title="부위 선택" sub={homeOnly ? '집에서 할 수 있는 종목만 보여 줍니다' : `${EXERCISES.length}개 종목`}>
+        <div className="row wrap" style={{ gap: 6 }}>
+          {MUSCLES.map((m) => (
+            <button key={m} className={`chip ${m === muscle ? 'solid' : ''}`} style={{ cursor: 'pointer' }} onClick={() => setMuscle(m)} aria-pressed={m === muscle}>
+              {MUSCLE_LABEL[m]}
+            </button>
+          ))}
+        </div>
+      </Card>
+      <div className="cols">
+        {list.map((x) => (
+          <Card key={x.id} title={x.name} sub={[MUSCLE_LABEL[x.primary], ...x.secondary.map((s) => MUSCLE_LABEL[s])].join(' · ')}>
+            <HowTo exerciseId={x.id} homeOnly={homeOnly} open />
+          </Card>
+        ))}
+        {list.length === 0 && <p className="small dim">이 부위는 집에서 할 수 있는 종목이 없습니다.</p>}
+      </div>
+      <Sources area="technique" note="자세 요령은 아래 교본의 일반 원칙을 바탕으로 앱이 직접 쓴 안내입니다. 통증이 있으면 멈추고 전문가에게 확인하세요." />
+    </>
+  );
+}
+
+export default function Guide() {
+  const [tab, setTab] = useState<Tab>(readTab);
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>가이드</h1>
+          <p>식단과 운동 방법</p>
+        </div>
+      </div>
+      <Segmented
+        value={tab}
+        onChange={setTab}
+        label="가이드 종류"
+        options={[
+          { value: 'diet' as const, label: '식단' },
+          { value: 'exercise' as const, label: '운동 방법' },
+        ]}
+      />
+      {tab === 'diet' ? <Diet /> : <Exercises />}
+    </>
+  );
+}

@@ -2,10 +2,27 @@
 // 아래 지침·메타분석의 처방 기준(빈도·주간 세트·부하)에 맞춰 직접 구성했다.
 // 기준과 감사 결과는 docs/ROUTINE_SOURCES.md 에 있다.
 
-export type SourceId = 'acsm2026' | 'acsm2009' | 'volume2017' | 'freq2016' | 'load2021' | 'who2020' | 'nsca2019';
+export type SourceId =
+  | 'acsm2026'
+  | 'acsm2009'
+  | 'volume2017'
+  | 'freq2016'
+  | 'load2021'
+  | 'who2020'
+  | 'nsca2019'
+  | 'nsca_tech'
+  | 'issn2017'
+  | 'morton2018'
+  | 'helms2014'
+  | 'kdri'
+  | 'rda_food';
+
+export type SourceArea = 'training' | 'technique' | 'nutrition';
 
 export interface Source {
   id: SourceId;
+  /** 없으면 training */
+  area?: SourceArea;
   /** 화면에 보이는 짧은 이름 */
   label: string;
   citation: string;
@@ -68,9 +85,61 @@ export const SOURCES: Source[] = [
     citation:
       'Fragala MS, et al. Resistance Training for Older Adults: Position Statement From the National Strength and Conditioning Association. J Strength Cond Res. 2019;33(8):2019-2052.',
     url: 'https://pubmed.ncbi.nlm.nih.gov/31343601/',
-    usedFor: '50대 이상은 회복을 고려해 빈도·볼륨 상한을 낮춤',
+    usedFor: '50대 이상은 회복을 고려해 빈도·볼륨 상한을 낮추고 머신·관절 친화 종목을 우선',
+  },
+  {
+    id: 'nsca_tech',
+    area: 'technique',
+    label: 'NSCA 근력 트레이닝 교본',
+    citation: 'Haff GG, Triplett NT, eds. Essentials of Strength Training and Conditioning. 4th ed. National Strength and Conditioning Association. Human Kinetics; 2016.',
+    url: 'https://www.nsca.com/',
+    usedFor: '종목별 자세 요령의 일반 원칙(중립 척추, 관절 정렬, 통제된 동작 범위). 문장은 앱이 직접 썼습니다',
+  },
+  {
+    id: 'issn2017',
+    area: 'nutrition',
+    label: 'ISSN 단백질·운동 성명',
+    citation: 'Jäger R, et al. International Society of Sports Nutrition Position Stand: protein and exercise. J Int Soc Sports Nutr. 2017;14:20.',
+    url: 'https://jissn.biomedcentral.com/articles/10.1186/s12970-017-0177-8',
+    usedFor: '운동하는 사람은 하루 1.4–2.0g/kg, 끼니당 20–40g을 3–4시간 간격으로',
+  },
+  {
+    id: 'morton2018',
+    area: 'nutrition',
+    label: '단백질 섭취 메타분석',
+    citation:
+      'Morton RW, et al. A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults. Br J Sports Med. 2018;52(6):376-384.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/28698222/',
+    usedFor: '근력 운동 중 제지방 증가는 하루 약 1.6g/kg에서 정체(95% 신뢰구간 상한 2.2g/kg)',
+  },
+  {
+    id: 'helms2014',
+    area: 'nutrition',
+    label: '감량기 영양 권고',
+    citation:
+      'Helms ER, Aragon AA, Fitschen PJ. Evidence-based recommendations for natural bodybuilding contest preparation: nutrition and supplementation. J Int Soc Sports Nutr. 2014;11:20.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/24864135/',
+    usedFor: '감량은 주당 체중의 0.5–1%, 지방은 열량의 15–30%, 감량 중 단백질은 더 높게',
+  },
+  {
+    id: 'kdri',
+    area: 'nutrition',
+    label: '한국인 영양소 섭취기준',
+    citation: '보건복지부·한국영양학회. 한국인 영양소 섭취기준(2020, 2025 개정). 에너지적정비율.',
+    url: 'https://www.kns.or.kr/',
+    usedFor: '지방 에너지 비율 15–30%',
+  },
+  {
+    id: 'rda_food',
+    area: 'nutrition',
+    label: '국가표준식품성분표',
+    citation: '농촌진흥청 국립농업과학원. 국가표준식품성분표.',
+    url: 'https://koreanfood.rda.go.kr/',
+    usedFor: '식단 예시의 식품별 열량·단백질 근사치(반올림 값)',
   },
 ];
+
+export const sourcesIn = (area: SourceArea) => SOURCES.filter((s) => (s.area ?? 'training') === area);
 
 const BY_ID = new Map(SOURCES.map((s) => [s.id, s]));
 export const sourceById = (id: SourceId): Source => BY_ID.get(id)!;

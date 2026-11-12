@@ -133,6 +133,12 @@ const ICON_PATHS: Record<string, ReactNode> = {
     </>
   ),
   compare: <path d="M4 20V10M10 20V4M16 20v-8M21 20H3" />,
+  guide: (
+    <>
+      <path d="M4 5a2 2 0 012-2h5v17H6a2 2 0 00-2 2z" />
+      <path d="M20 5a2 2 0 00-2-2h-5v17h5a2 2 0 012 2z" />
+    </>
+  ),
   settings: (
     <>
       <circle cx="12" cy="12" r="3" />
