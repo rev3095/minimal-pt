@@ -3,8 +3,9 @@ import { MeterRow, TrendChart } from '../components/charts';
 import { Card, Field, NumberInput, Segmented, Stat, StatusChip, num, type Tone } from '../components/ui';
 import { FAT_LEVEL_TEXT, MUSCLE_LEVEL_TEXT, NORMAL_RANGE, PBF_RANGE, SHAPE_TEXT, pbfOf, validateInBody, type BodyAnalysis } from '../lib/body';
 import { useDerived } from '../lib/derived';
-import { fix1, fmt, isoDate, longDate, round, signed } from '../lib/format';
-import { readInBodyPhoto } from '../lib/inbodyPhoto';
+import { fix1, fmt, isoDate, longDate, signed, uid } from '../lib/format';
+import { readInBodyPhoto, sheetToValues, type SheetResult } from '../lib/inbodyPhoto';
+import { FIELD, SECTIONS, consistencyIssues, decideApply, fillDerived, outOfRange, recordToValues, valuesToRecord, type FieldKey, type FieldValues } from '../lib/inbodyFields';
 import { actions } from '../lib/store';
 import type { InBodyRecord, Profile } from '../lib/types';
 
@@ -17,112 +18,109 @@ const METRICS: { value: Metric; label: string; unit: string }[] = [
 ];
 const metricValue = (r: InBodyRecord, m: Metric) => (m === 'weight' ? r.weight : m === 'smm' ? r.smm : m === 'fat' ? r.fatMass : pbfOf(r));
 
-function InBodyForm({ initial, profile, onDone, cancellable }: { initial: InBodyRecord | null; profile: Profile; onDone: () => void; cancellable: boolean }) {
-  const [date, setDate] = useState(initial?.date ?? isoDate());
-  const [weight, setWeight] = useState(initial ? String(initial.weight) : '');
-  const [smm, setSmm] = useState(initial ? String(initial.smm) : '');
-  const [fat, setFat] = useState(initial ? String(initial.fatMass) : '');
-  const [bmr, setBmr] = useState(initial?.bmr ? String(initial.bmr) : '');
-  const [visceral, setVisceral] = useState(initial?.visceral ? String(initial.visceral) : '');
-  const [score, setScore] = useState(initial?.score ? String(initial.score) : '');
+type Strings = Partial<Record<FieldKey, string>>;
+const toStrings = (v: FieldValues): Strings => Object.fromEntries(Object.entries(v).map(([k, x]) => [k, x === undefined ? '' : String(x)]));
+const toValues = (s: Strings): FieldValues => {
+  const out: FieldValues = {};
+  for (const [k, x] of Object.entries(s)) if (x && Number.isFinite(num(x))) out[k as FieldKey] = num(x);
+  return out;
+};
+
+/** 결과지 칸 순서대로 나눈 입력 양식. 핵심 3개만 필수, 나머지 칸은 접어 둔다. */
+function InBodyForm({
+  initial,
+  prefill,
+  prefillNote,
+  profile,
+  onDone,
+  cancellable,
+}: {
+  initial: InBodyRecord | null;
+  prefill?: { date?: string; values: FieldValues };
+  prefillNote?: string;
+  profile: Profile;
+  onDone: () => void;
+  cancellable: boolean;
+}) {
+  const [date, setDate] = useState(prefill?.date ?? initial?.date ?? isoDate());
+  const [vals, setVals] = useState<Strings>(() => toStrings(prefill?.values ?? (initial ? recordToValues(initial) : {})));
   const [error, setError] = useState('');
-  const [photoState, setPhotoState] = useState<'idle' | 'reading' | 'done'>('idle');
-  const [photoNote, setPhotoNote] = useState('');
-  const fileRef = useRef<HTMLInputElement | null>(null);
+  const set = (k: FieldKey, v: string) => setVals((s) => ({ ...s, [k]: v }));
 
-  const w = num(weight);
-  const f = num(fat);
+  const values = toValues(vals);
+  const derived = fillDerived(values);
   const h = profile.heightCm / 100;
-  const preview = w > 0 && f > 0 && f < w ? `체지방률 ${fmt((f / w) * 100)}% · BMI ${fmt(w / (h * h))}` : '';
-
-  const onPhoto = async (file: File | undefined) => {
-    if (!file) return;
-    setError('');
-    setPhotoNote('');
-    setPhotoState('reading');
-    try {
-      const s = await readInBodyPhoto(file);
-      const str = (n: number | null) => (n === null ? '' : String(round(n, 1)));
-      if (s.weight_kg !== null) setWeight(str(s.weight_kg));
-      if (s.skeletal_muscle_mass_kg !== null) setSmm(str(s.skeletal_muscle_mass_kg));
-      const fatMass = s.body_fat_mass_kg ?? (s.weight_kg !== null && s.percent_body_fat !== null ? (s.weight_kg * s.percent_body_fat) / 100 : null);
-      if (fatMass !== null) setFat(str(fatMass));
-      if (s.bmr_kcal !== null) setBmr(String(Math.round(s.bmr_kcal)));
-      if (s.visceral_fat_level !== null) setVisceral(String(Math.round(s.visceral_fat_level)));
-      if (s.inbody_score !== null) setScore(String(Math.round(s.inbody_score)));
-      if (s.date && /^\d{4}-\d{2}-\d{2}$/.test(s.date) && s.date <= isoDate()) setDate(s.date);
-      const missing = [s.weight_kg === null && '체중', s.skeletal_muscle_mass_kg === null && '골격근량', fatMass === null && '체지방량'].filter(Boolean);
-      const heightNote = s.height_cm !== null && Math.abs(s.height_cm - profile.heightCm) >= 2 ? ` 결과지의 키(${s.height_cm}cm)가 프로필(${profile.heightCm}cm)과 다릅니다.` : '';
-      setPhotoNote(`${missing.length ? `${missing.join(', ')}은(는) 읽지 못했습니다. ` : ''}${s.notes ? `${s.notes} ` : ''}저장 전에 수치를 꼭 확인하세요.${heightNote}`);
-      setPhotoState('done');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : '사진 판독에 실패했습니다.');
-      setPhotoState('idle');
-    } finally {
-      if (fileRef.current) fileRef.current.value = '';
-    }
-  };
+  const w = derived.weight;
+  const fm = derived.fatMass;
+  const preview = w && fm && fm < w ? `체지방률 ${fmt((fm / w) * 100)}% · BMI ${fmt(w / (h * h))}` : '';
+  const issues = consistencyIssues(derived);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const rec = { weight: num(weight), smm: num(smm), fatMass: num(fat) };
-    if ([rec.weight, rec.smm, rec.fatMass].some(Number.isNaN)) return setError('체중, 골격근량, 체지방량을 모두 입력하세요.');
-    const invalid = validateInBody(rec);
+    const bad = outOfRange(values);
+    if (bad.length) return setError(`${bad.map((k) => FIELD[k].label).join(', ')} 값을 확인하세요.`);
+    const part = valuesToRecord(derived);
+    if (!part) return setError('체중, 골격근량, 체지방량을 입력하세요. 체지방량 대신 체지방률을 넣어도 됩니다.');
+    const invalid = validateInBody(part);
     if (invalid) return setError(invalid);
     if (!date || date > isoDate()) return setError('측정일을 확인하세요.');
-    const opt = (s: string) => (num(s) > 0 ? num(s) : undefined);
-    actions.saveInBody({
-      id: initial?.id,
-      date,
-      ...rec,
-      bmr: opt(bmr),
-      visceral: opt(visceral),
-      score: opt(score),
-      source: photoState === 'done' ? 'photo' : (initial?.source ?? 'manual'),
-    });
+    actions.saveInBody({ id: initial?.id, date, ...part, source: prefill ? 'photo' : (initial?.source ?? 'manual') });
     onDone();
   };
 
-  return (
-    <Card title={initial ? '기록 수정' : '인바디 입력'} sub="결과지의 체성분분석·골격근지방분석 칸에 있는 숫자입니다">
-      <form className="stack" onSubmit={submit}>
-        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
-        <button className="btn block" type="button" disabled={photoState === 'reading'} onClick={() => fileRef.current?.click()}>
-          {photoState === 'reading' ? '사진 읽는 중…' : '결과지 사진으로 채우기'}
-        </button>
-        {photoNote && <div className="notice">{photoNote}</div>}
+  const field = (k: FieldKey) => (
+    <Field key={k} label={FIELD[k].label}>
+      <NumberInput value={vals[k] ?? ''} onChange={(v) => set(k, v)} unit={FIELD[k].unit || undefined} />
+    </Field>
+  );
 
+  return (
+    <Card title={initial ? '기록 수정' : '인바디 입력'} sub="결과지 칸 이름 그대로 나눴습니다. 맨 위 세 칸만 있으면 됩니다">
+      <form className="stack" onSubmit={submit}>
+        {prefillNote && <div className="notice">{prefillNote}</div>}
         <Field label="측정일">
           <input className="input" type="date" value={date} max={isoDate()} onChange={(e) => setDate(e.target.value)} />
         </Field>
-        <div className="form-grid three">
-          <Field label="체중">
-            <NumberInput value={weight} onChange={setWeight} unit="kg" placeholder="70.0" />
-          </Field>
-          <Field label="골격근량">
-            <NumberInput value={smm} onChange={setSmm} unit="kg" placeholder="30.0" />
-          </Field>
-          <Field label="체지방량">
-            <NumberInput value={fat} onChange={setFat} unit="kg" placeholder="14.0" />
-          </Field>
-        </div>
-        {preview && <p className="small dim">{preview}</p>}
 
-        <details>
-          <summary className="small dim">선택 항목 (기초대사량·내장지방·점수) ▾</summary>
-          <div className="form-grid three" style={{ marginTop: 10 }}>
-            <Field label="기초대사량">
-              <NumberInput value={bmr} onChange={setBmr} unit="kcal" />
-            </Field>
-            <Field label="내장지방레벨">
-              <NumberInput value={visceral} onChange={setVisceral} />
-            </Field>
-            <Field label="인바디 점수">
-              <NumberInput value={score} onChange={setScore} unit="점" />
-            </Field>
+        {SECTIONS.map((sec) => {
+          const filled = sec.fields.filter((k) => vals[k]).length;
+          const grid = <div className={`form-grid ${sec.fields.length >= 3 ? 'three' : ''}`}>{sec.fields.map(field)}</div>;
+          if (sec.id === 'core') {
+            return (
+              <div key={sec.id} className="sheet-section">
+                <div className="sheet-head">
+                  <b>{sec.title}</b> <span className="tiny muted">{sec.hint} · 필수</span>
+                </div>
+                {grid}
+                {preview && (
+                  <p className="small dim" style={{ marginTop: 6 }}>
+                    {preview}
+                  </p>
+                )}
+              </div>
+            );
+          }
+          return (
+            <details key={sec.id} className="sheet-section" open={filled > 0}>
+              <summary className="sheet-head">
+                <b>{sec.title}</b>{' '}
+                <span className="tiny muted">
+                  {sec.hint}
+                  {filled ? ` · ${filled}칸 입력` : ' · 선택'}
+                </span>
+              </summary>
+              <div style={{ marginTop: 10 }}>{grid}</div>
+            </details>
+          );
+        })}
+
+        {issues.length > 0 && (
+          <div className="notice">
+            {issues.map((t) => (
+              <div key={t}>{t}</div>
+            ))}
           </div>
-        </details>
-
+        )}
         {error && <div className="notice error">{error}</div>}
         <div className="row">
           {cancellable && (
@@ -152,6 +150,90 @@ function InBodyForm({ initial, profile, onDone, cancellable }: { initial: InBody
       </form>
     </Card>
   );
+}
+
+interface PhotoOutcome {
+  /** 바로 저장한 경우: 저장된 기록과, 같은 날짜에 있던 이전 기록(되돌리기용) */
+  saved?: { record: InBodyRecord; replaced: InBodyRecord | null };
+  /** 저장하지 못하고 양식에 채울 값 */
+  prefill?: { date?: string; values: FieldValues };
+  note: string;
+}
+
+/** 결과지 사진·인바디 앱 스크린샷을 읽어, 값이 맞으면 곧바로 저장한다. */
+function PhotoImport({ profile, records, onOutcome }: { profile: Profile; records: InBodyRecord[]; onOutcome: (o: PhotoOutcome) => void }) {
+  const [reading, setReading] = useState(false);
+  const [error, setError] = useState('');
+  const cameraRef = useRef<HTMLInputElement | null>(null);
+  const pickRef = useRef<HTMLInputElement | null>(null);
+
+  const onFile = async (file: File | undefined, input: HTMLInputElement) => {
+    if (!file) return;
+    setError('');
+    setReading(true);
+    try {
+      const sheet = await readInBodyPhoto(file);
+      onOutcome(applySheet(sheet, profile, records));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '사진 판독에 실패했습니다.');
+    } finally {
+      setReading(false);
+      input.value = '';
+    }
+  };
+
+  return (
+    <Card title="사진으로 바로 입력" sub="인쇄된 결과지 사진이나 인바디 앱 화면 캡처를 읽어 곧바로 기록합니다">
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onFile(e.target.files?.[0], e.target)} />
+      <input ref={pickRef} type="file" accept="image/*" hidden onChange={(e) => onFile(e.target.files?.[0], e.target)} />
+      <div className="row" style={{ gap: 8 }}>
+        <button className="btn grow" type="button" disabled={reading} onClick={() => cameraRef.current?.click()}>
+          {reading ? '읽는 중…' : '결과지 촬영'}
+        </button>
+        <button className="btn grow" type="button" disabled={reading} onClick={() => pickRef.current?.click()}>
+          스크린샷·사진 선택
+        </button>
+      </div>
+      {error && (
+        <div className="notice error" style={{ marginTop: 10 }}>
+          {error}
+        </div>
+      )}
+      <p className="tiny muted" style={{ marginTop: 8 }}>
+        결과지 전체가 반듯하게 나오게 찍으세요. 항목끼리 맞지 않거나 핵심 수치를 못 읽으면 저장하지 않고 입력 칸에 채워 둡니다.
+      </p>
+    </Card>
+  );
+}
+
+/** 판독 결과를 검사해 바로 저장하거나, 저장하지 않고 양식에 채울 값을 돌려준다. */
+function applySheet(sheet: SheetResult, profile: Profile, records: InBodyRecord[]): PhotoOutcome {
+  const decision = decideApply(sheetToValues(sheet));
+  const date = sheet.date && /^\d{4}-\d{2}-\d{2}$/.test(sheet.date) && sheet.date <= isoDate() ? sheet.date : undefined;
+  const extra = [
+    decision.dropped.length ? `${decision.dropped.map((k) => FIELD[k].label).join(', ')}은(는) 값이 이상해 뺐습니다.` : '',
+    sheet.height_cm !== null && Math.abs(sheet.height_cm - profile.heightCm) >= 2 ? `결과지의 키(${sheet.height_cm}cm)가 프로필(${profile.heightCm}cm)과 다릅니다.` : '',
+    sheet.notes,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const part = decision.ok ? valuesToRecord(decision.values) : null;
+  const invalid = part ? validateInBody(part) : null;
+  if (part && !invalid) {
+    const d = date ?? isoDate();
+    const replaced = records.find((r) => r.date === d) ?? null;
+    const record: InBodyRecord = { id: replaced?.id ?? uid(), date: d, ...part, source: 'photo' };
+    actions.saveInBody(record);
+    const count = Object.keys(decision.values).length;
+    return {
+      saved: { record, replaced },
+      note: `${longDate(d)} 측정 ${count}개 항목을 저장했습니다${replaced ? '(같은 날 기록을 바꿈)' : ''}.${date ? '' : ' 측정일을 못 읽어 오늘 날짜로 저장했습니다.'} ${extra}`.trim(),
+    };
+  }
+  return {
+    prefill: { date, values: decision.values },
+    note: `바로 저장하지 않았습니다. ${[...decision.problems, invalid].filter(Boolean).join(' ')} 칸을 확인하고 저장하세요. ${extra}`.trim(),
+  };
 }
 
 function AnalysisCard({ rec, a, sex }: { rec: InBodyRecord; a: BodyAnalysis; sex: Profile['sex'] }) {
@@ -195,12 +277,20 @@ function AnalysisCard({ rec, a, sex }: { rec: InBodyRecord; a: BodyAnalysis; sex
 export default function InBody() {
   const { data, profile, latest, analysis } = useDerived();
   const [editing, setEditing] = useState<InBodyRecord | 'new' | null>(null);
+  const [outcome, setOutcome] = useState<PhotoOutcome | null>(null);
   const [metric, setMetric] = useState<Metric>('weight');
   const records = data.inbody;
   const points = useMemo(() => records.map((r) => ({ date: r.date, value: metricValue(r, metric) })), [records, metric]);
   if (!profile) return null;
 
-  const showForm = editing !== null || records.length === 0;
+  const showForm = editing !== null || records.length === 0 || !!outcome?.prefill;
+  const undo = () => {
+    const sv = outcome?.saved;
+    if (!sv) return;
+    if (sv.replaced) actions.saveInBody(sv.replaced);
+    else actions.deleteInBody(sv.record.id);
+    setOutcome(null);
+  };
   const m = METRICS.find((x) => x.value === metric)!;
 
   return (
@@ -211,19 +301,64 @@ export default function InBody() {
           <p>{records.length ? `측정 ${records.length}회` : '첫 측정값을 입력하세요'}</p>
         </div>
         {!showForm && (
-          <button className="btn primary sm" onClick={() => setEditing('new')}>
-            기록 추가
+          <button
+            className="btn primary sm"
+            onClick={() => {
+              setEditing('new');
+              setOutcome(null);
+            }}
+          >
+            직접 입력
           </button>
         )}
       </div>
 
+      {!editing && !outcome?.prefill && (
+        <PhotoImport
+          profile={profile}
+          records={records}
+          onOutcome={(o) => {
+            setOutcome(o);
+            window.scrollTo(0, 0);
+          }}
+        />
+      )}
+
+      {outcome?.saved && (
+        <div className="notice">
+          <div>{outcome.note}</div>
+          <div className="row" style={{ gap: 8, marginTop: 8 }}>
+            <button
+              className="btn sm"
+              onClick={() => {
+                setEditing(outcome.saved!.record);
+                setOutcome(null);
+              }}
+            >
+              수정
+            </button>
+            <button className="btn sm" onClick={undo}>
+              되돌리기
+            </button>
+            <button className="btn ghost sm" onClick={() => setOutcome(null)}>
+              확인
+            </button>
+          </div>
+        </div>
+      )}
+
       {showForm && (
         <InBodyForm
-          key={editing && editing !== 'new' ? editing.id : 'new'}
+          key={editing && editing !== 'new' ? editing.id : outcome?.prefill ? 'photo' : 'new'}
           initial={editing && editing !== 'new' ? editing : null}
+          prefill={outcome?.prefill}
+          prefillNote={outcome?.prefill ? outcome.note : undefined}
           profile={profile}
           cancellable={records.length > 0}
-          onDone={() => setEditing(null)}
+          onDone={() => {
+            setEditing(null);
+            setOutcome(null);
+          }}
         />
       )}
 

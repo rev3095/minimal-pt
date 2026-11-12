@@ -4,6 +4,8 @@ import { getCohort, percentileBelow, topPercent } from './cohort';
 import { demoData } from './demo';
 import { countSets, evaluateRoutine } from './evaluate';
 import { backupJson, mergeData, parseBackup } from './backup';
+import { FIELDS, decideApply, recordToValues, valuesToRecord } from './inbodyFields';
+import { sheetToValues } from './inbodyPhoto';
 import { ALL_REMINDER_IDS, defaultDays, planReminders, reminderText } from './reminders';
 import { EXERCISES, exerciseById } from './exercises';
 import { GUIDES, alternativesFor, guideOf } from './guides';
@@ -127,6 +129,55 @@ describe('식단', () => {
     const m = macroSplit(2000, 150);
     expect(m.fatG * 9 / 2000).toBeCloseTo(0.25, 1);
     expect(m.proteinG * 4 + m.fatG * 9 + m.carbG * 4).toBeCloseTo(2000, -1);
+  });
+});
+
+describe('인바디 결과지 입력·판독', () => {
+  // 실제 결과지처럼 서로 맞는 값: 체수분+단백질+무기질+체지방 = 체중
+  const sheet = { weight: 76, smm: 33, fatMass: 14.6, bodyWater: 44.9, protein: 12.2, minerals: 4.3, pbf: 19.2, ffm: 61.4, bmr: 1696, visceral: 6, score: 80, leanTrunk: 25.1 };
+
+  it('서로 맞는 값이면 바로 저장해도 된다', () => {
+    const d = decideApply(sheet);
+    expect(d.ok).toBe(true);
+    expect(d.problems).toEqual([]);
+    const rec = valuesToRecord(d.values)!;
+    expect(rec.weight).toBe(76);
+    expect(rec.bmr).toBe(1696);
+    expect(rec.details?.leanTrunk).toBe(25.1);
+    expect(recordToValues({ id: 'a', date: '2026-01-01', source: 'photo', ...rec })).toMatchObject(sheet);
+  });
+
+  it('숫자 하나를 잘못 읽어 합이 안 맞으면 저장하지 않는다', () => {
+    const d = decideApply({ ...sheet, bodyWater: 49.4 }); // 44.9 → 49.4 로 잘못 읽음
+    expect(d.ok).toBe(false);
+    expect(d.problems.join()).toContain('체수분');
+  });
+
+  it('핵심 값이 없으면 저장하지 않고, 체지방률로 체지방량을 채운다', () => {
+    expect(decideApply({ weight: 76, fatMass: 14.6 }).ok).toBe(false);
+    const d = decideApply({ weight: 76, smm: 33, pbf: 19.2 });
+    expect(d.ok).toBe(true);
+    expect(d.values.fatMass).toBe(14.6);
+  });
+
+  it('범위를 벗어난 선택 항목은 버리고 나머지로 저장한다', () => {
+    const d = decideApply({ ...sheet, visceral: 61 });
+    expect(d.ok).toBe(true);
+    expect(d.dropped).toEqual(['visceral']);
+    expect(d.values.visceral).toBeUndefined();
+  });
+
+  it('판독 결과의 null 은 빼고 결과지 자릿수로 맞춘다', () => {
+    const values = Object.fromEntries(FIELDS.map((x) => [x.key, null])) as Record<string, number | null>;
+    const v = sheetToValues({ is_inbody_sheet: true, kind: 'printed', date: null, height_cm: null, notes: '', values: { ...values, weight: 76.04, bmr: 1695.6, whr: 0.874 } as never });
+    expect(v).toEqual({ weight: 76, bmr: 1696, whr: 0.87 });
+  });
+
+  it('예전 백업(세부 항목 없음)과 새 백업(세부 항목 있음)을 모두 읽는다', () => {
+    const d = demoData('2026-11-12');
+    const withDetails = { ...d, inbody: [{ ...d.inbody[0]!, details: { bodyWater: 44.9 } }] };
+    expect(parseBackup(JSON.stringify({ data: withDetails })).data.inbody[0]!.details?.bodyWater).toBe(44.9);
+    expect(parseBackup(JSON.stringify({ data: d })).data.inbody[0]!.details).toBeUndefined();
   });
 });
 

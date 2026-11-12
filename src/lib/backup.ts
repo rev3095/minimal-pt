@@ -25,6 +25,7 @@ const inbody = z.object({
   bmr: num.optional(),
   visceral: num.optional(),
   score: num.optional(),
+  details: z.record(z.string(), num).optional(),
   source: z.enum(['manual', 'photo', 'demo']),
 });
 

@@ -6,32 +6,35 @@ import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import type { Plugin } from 'vite';
 import { z } from 'zod';
+import { FIELDS, type FieldKey } from '../src/lib/inbodyFields.ts';
 
 const MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const;
 type MediaType = (typeof MEDIA_TYPES)[number];
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
 
+// 결과지 항목은 src/lib/inbodyFields.ts 의 FIELDS 와 같은 이름을 쓴다.
+const values = Object.fromEntries(
+  FIELDS.map((f) => [f.key, z.number().nullable().describe(`${f.label}${f.unit ? ` (${f.unit})` : ''} — 결과지 표기 "${f.en}". 없거나 읽을 수 없으면 null`)]),
+) as Record<FieldKey, z.ZodNullable<z.ZodNumber>>;
+
 const SheetSchema = z.object({
-  is_inbody_sheet: z.boolean().describe('사진이 체성분 분석(인바디 등) 결과지이면 true'),
+  is_inbody_sheet: z.boolean().describe('사진이 체성분 분석(인바디 등) 결과지 또는 인바디 앱 화면이면 true'),
+  kind: z.enum(['printed', 'screenshot', 'other']).describe('인쇄된 결과지 사진이면 printed, 앱·웹 화면 캡처면 screenshot'),
   date: z.string().nullable().describe('측정일. YYYY-MM-DD 형식. 결과지에 없거나 읽을 수 없으면 null'),
   height_cm: z.number().nullable().describe('신장 cm'),
-  weight_kg: z.number().nullable().describe('체중 kg'),
-  skeletal_muscle_mass_kg: z.number().nullable().describe('골격근량 kg (Skeletal Muscle Mass)'),
-  body_fat_mass_kg: z.number().nullable().describe('체지방량 kg (Body Fat Mass)'),
-  percent_body_fat: z.number().nullable().describe('체지방률 %'),
-  bmr_kcal: z.number().nullable().describe('기초대사량 kcal'),
-  visceral_fat_level: z.number().nullable().describe('내장지방레벨'),
-  inbody_score: z.number().nullable().describe('인바디 점수'),
+  values: z.object(values).describe('측정값. 표준 범위·목표값·이전 측정값이 아닌 이번 측정값만'),
   notes: z.string().describe('흐리거나 가려져 확신이 없는 항목이 있으면 한국어로 짧게. 없으면 빈 문자열'),
 });
 
 export type InBodySheet = z.infer<typeof SheetSchema>;
 
 const SYSTEM = `체성분 분석 결과지(인바디 등) 사진에서 수치를 읽어 옮기는 일을 합니다.
-읽은 값은 사용자가 화면에서 확인한 뒤 저장하므로, 추측보다 정확성이 중요합니다.
+읽은 값은 앱이 항목끼리 맞는지 검사한 뒤 바로 기록에 저장하므로, 추측하지 말고 확실하지 않은 값은 null 로 둡니다.
 - 결과지에 인쇄된 측정값만 옮깁니다. 표준 범위, 목표값, 조절량, 이전 측정값과 혼동하지 않습니다.
 - 숫자가 흐리거나 잘려서 확실히 읽을 수 없으면 그 항목은 null 로 두고 notes 에 이유를 적습니다.
 - 단위가 lb 이면 kg 으로 바꿉니다(1 lb = 0.4536 kg).
+- 인바디 앱 화면 캡처도 받습니다. 화면에 보이는 항목만 채우고 나머지는 null 로 둡니다.
+- 부위별 분석은 사람 모양 그림의 kg 값(오른팔·왼팔·몸통·오른다리·왼다리)을 옮기고, % 값은 옮기지 않습니다.
 - 체성분 결과지가 아니면 is_inbody_sheet 를 false 로 하고 나머지는 null 로 둡니다.`;
 
 export async function readInBodyImage(client: Anthropic, data: string, mediaType: MediaType): Promise<InBodySheet> {

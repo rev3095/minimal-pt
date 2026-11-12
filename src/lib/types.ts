@@ -46,7 +46,28 @@ export interface InBodyRecord {
   bmr?: number;
   visceral?: number;
   score?: number;
+  /** 결과지의 나머지 항목(선택). inbodyFields.ts 참고 */
+  details?: InBodyDetails;
   source: 'manual' | 'photo' | 'demo';
+}
+
+export interface InBodyDetails {
+  bodyWater?: number;
+  protein?: number;
+  minerals?: number;
+  pbf?: number;
+  ffm?: number;
+  leanRightArm?: number;
+  leanLeftArm?: number;
+  leanTrunk?: number;
+  leanRightLeg?: number;
+  leanLeftLeg?: number;
+  fatRightArm?: number;
+  fatLeftArm?: number;
+  fatTrunk?: number;
+  fatRightLeg?: number;
+  fatLeftLeg?: number;
+  whr?: number;
 }
 
 export interface RoutineExercise {

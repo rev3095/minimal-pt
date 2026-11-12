@@ -911,6 +911,33 @@ details > summary {
 details > summary::-webkit-details-marker {
   display: none;
 }
+/* 인바디 입력: 결과지 칸 묶음 */
+.sheet-section {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+}
+.sheet-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+details.sheet-section > summary.sheet-head {
+  margin-bottom: 0;
+}
+details.sheet-section > summary.sheet-head::after {
+  content: '▾';
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--accent);
+}
+details.sheet-section[open] > summary.sheet-head::after {
+  content: '▴';
+}
+
 /* 자세 요령: 눌러서 펼친다는 걸 보이게 */
 .howto > summary {
   display: inline-flex;
