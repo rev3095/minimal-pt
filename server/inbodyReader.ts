@@ -96,6 +96,8 @@ export function inbodyReaderPlugin(opts: { apiKey?: string }): Plugin {
   // 키가 없으면 SDK 기본 경로(환경 변수, `ant auth login` 프로필)로 자격 증명을 찾는다.
   const getClient = () => (client ??= opts.apiKey ? new Anthropic({ apiKey: opts.apiKey }) : new Anthropic());
 
+  // 기다리는 작업은 모두 try 안에서 잡아 응답으로 바꾸므로 거부된 프로미스가 밖으로 새지 않는다.
+  // (그래서 .oxlintrc.json 에서 no-async-endpoint-handlers 를 끈다)
   const handler = async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     if (!req.url?.startsWith('/api/inbody/read')) return next();
     if (req.method !== 'POST') return send(res, 405, { error: 'POST 만 지원합니다.' });

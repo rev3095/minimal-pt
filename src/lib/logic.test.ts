@@ -3,6 +3,7 @@ import { analyze, validateInBody } from './body';
 import { getCohort, percentileBelow, topPercent } from './cohort';
 import { demoData } from './demo';
 import { countSets, evaluateRoutine } from './evaluate';
+import { backupJson, mergeData, parseBackup } from './backup';
 import { EXERCISES, exerciseById } from './exercises';
 import { GUIDES, alternativesFor, guideOf } from './guides';
 import { PLAN_COUNT, dayPlan, macroSplit, proteinPerMeal } from './nutrition';
@@ -125,6 +126,34 @@ describe('식단', () => {
     const m = macroSplit(2000, 150);
     expect(m.fatG * 9 / 2000).toBeCloseTo(0.25, 1);
     expect(m.proteinG * 4 + m.fatG * 9 + m.carbG * 4).toBeCloseTo(2000, -1);
+  });
+});
+
+describe('백업 가져오기', () => {
+  const d = demoData('2026-11-12');
+
+  it('내보낸 파일을 그대로 되살린다 (진행 중 초안은 빼고)', () => {
+    const p = parseBackup(backupJson({ name: 'x', provider: 'local' }, { ...d, draft: { date: '2026-11-12', dayName: 'A', exercises: [] } }));
+    expect(p.data.inbody).toEqual(d.inbody);
+    expect(p.data.logs).toEqual(d.logs);
+    expect(p.data.profile).toEqual(d.profile);
+    expect(p.data.draft).toBeNull();
+    expect(p.summary.logs).toBe(d.logs.length);
+    expect(p.summary.exportedAt).toBeDefined();
+  });
+
+  it('형식이 틀리거나 빈 파일은 거절한다', () => {
+    expect(() => parseBackup('not json')).toThrow('JSON');
+    expect(() => parseBackup(JSON.stringify({ data: { inbody: [{ id: 'a', date: '2026-1-1', weight: 70 }] } }))).toThrow('백업 형식');
+    expect(() => parseBackup(JSON.stringify({ data: {} }))).toThrow('기록이 없습니다');
+  });
+
+  it('합치기는 겹치는 기록을 두 번 넣지 않고 지금 프로필을 지킨다', () => {
+    const mine = { ...d, profile: { ...d.profile!, heightCm: 180 }, logs: d.logs.slice(0, 10) };
+    const m = mergeData(mine, d);
+    expect(m.logs.length).toBe(d.logs.length);
+    expect(m.profile!.heightCm).toBe(180);
+    expect(m.logs.map((l) => l.date)).toEqual(m.logs.map((l) => l.date).toSorted());
   });
 });
 

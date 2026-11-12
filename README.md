@@ -14,7 +14,7 @@
 | `#/log` | Log | 운동 진행(증량 안내·자세 요령)과 기록 |
 | `#/guide` | Guide | 식단(목표 열량·단백질, 하루 식단 예시)과 종목별 운동 방법 |
 | `#/compare` | Compare | 연령대·성별 기준치 비교 |
-| `#/settings` | Settings | 프로필 수정, 데이터 내보내기(JSON)·초기화, 로그아웃 |
+| `#/settings` | Settings | 프로필 수정, 백업 내보내기·가져오기(합치기/덮어쓰기), 초기화, 로그아웃 |
 
 `?demo=1`을 붙여 열면 샘플 데이터로 바로 들어갑니다.
 
@@ -29,6 +29,8 @@ npm run build      # 타입체크 후 dist/ 생성
 npm run preview    # http://localhost:4180 (빌드 결과 + 사진 판독 API)
 npm run typecheck
 npm test
+npm run lint       # oxlint
+npm run check      # 린트 + 타입 + 테스트 + 빌드
 ```
 
 ### 앱(안드로이드·iOS)
@@ -40,6 +42,7 @@ npm run app:sync      # 웹 빌드 후 android/ios 에 복사
 npm run app:android   # Android Studio 열기 (에뮬레이터·기기 실행)
 npm run app:apk       # 디버그 APK: android/app/build/outputs/apk/debug/app-debug.apk
 npm run app:ios       # Xcode 열기 (macOS 필요)
+npm run app:assets    # 앱 아이콘·스플래시 다시 만들기 (scripts/make-app-assets.mjs)
 ```
 
 - 안드로이드는 JDK 21과 Android SDK가 필요합니다. `android/local.properties`(git 제외)에 `sdk.dir`을 적습니다.
@@ -101,8 +104,10 @@ public/               manifest, 서비스 워커, 아이콘
 - **사진 판독은 dev/preview 서버에서만 동작합니다.** `dist/`를 정적 호스팅하면 `/api/inbody/read`가 없어 수동 입력만 됩니다. 배포하려면 `readInBodyImage()`를 서버리스 함수 등으로 옮겨야 합니다.
 - **사진 판독 API 호출은 실제 키로 검증된 기록이 없습니다.** `server-side-fallback-2026-07-01` 베타와 `fallbacks` 옵션이 현재 API에서 유효한지 확인이 필요합니다.
 - **비교 기준치는 실제 사용자 평균이 아닌 추정 참고치입니다**(`src/lib/cohort.ts`, 화면에 표시됨).
-- **데이터는 기기 한 대의 localStorage에만 있습니다.** 기기 간 동기화가 없고, 브라우저 데이터를 지우면 사라집니다(설정에서 내보내기 가능).
+- **데이터는 기기 한 대의 localStorage에만 있습니다.** 기기 간 동기화가 없고, 브라우저 데이터를 지우면 사라집니다(설정에서 백업 내보내기·가져오기 가능).
 - **앱에서는 구글 로그인이 꺼집니다.** 구글 웹 로그인은 앱 웹뷰에서 막히므로, 앱용으로는 네이티브 로그인 플러그인이 필요합니다.
 - **앱의 사진 판독에는 배포된 서버가 필요합니다.** `VITE_API_BASE`를 넣고, 서버가 앱 출처의 요청(CORS)을 허용해야 합니다.
 - **구글 ID 토큰을 서버에서 검증하지 않습니다.** 브라우저에서 디코드해 표시용으로만 씁니다. 서버 저장을 붙이면 반드시 서버 검증이 필요합니다.
-- 테스트는 `src/lib` 로직만 다룹니다(화면·서버 미들웨어 테스트 없음). 린터 설정이 없습니다.
+- 테스트는 `src/lib` 로직만 다룹니다(화면·서버 미들웨어 테스트 없음).
+- typescript-eslint가 아직 TypeScript 7을 지원하지 않아 린터는 oxlint를 씁니다.
+- `@capacitor/assets`(개발용)가 끌어오는 `uuid`에 npm audit 중간 등급 경고 4건이 있습니다. 앱 번들에는 들어가지 않습니다.

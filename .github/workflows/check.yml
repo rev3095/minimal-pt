@@ -1,0 +1,16 @@
+# 푸시·PR 마다 린트, 타입 검사, 테스트, 빌드를 돌린다. (원격 저장소가 생기면 동작)
+name: check
+on:
+  push:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check

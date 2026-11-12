@@ -9,26 +9,33 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "lint": "oxlint src server scripts",
+    "check": "npm run lint && npm run typecheck && npm test && vite build",
     "app:sync": "npm run build && cap sync",
     "app:android": "npm run app:sync && cap open android",
     "app:ios": "npm run app:sync && cap open ios",
+    "app:assets": "node scripts/make-app-assets.mjs && capacitor-assets generate --android --ios --iconBackgroundColor #0b0b0b --iconBackgroundColorDark #0b0b0b --splashBackgroundColor #f9f9f7 --splashBackgroundColorDark #0b0b0b",
     "app:apk": "npm run app:sync && cd android && gradlew assembleDebug"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",
     "@capacitor/android": "^8.6.0",
     "@capacitor/core": "^8.6.0",
+    "@capacitor/filesystem": "^8.1.5",
     "@capacitor/ios": "^8.6.0",
+    "@capacitor/share": "^8.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^8.6.0",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "oxlint": "^1.93.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
     "vitest": "^5.1.0"

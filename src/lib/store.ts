@@ -23,7 +23,7 @@ function readJson<T>(key: string): T | null {
 }
 
 function loadData(accountId: string): UserData {
-  return { ...emptyData(), ...(readJson<Partial<UserData>>(dataKey(accountId)) ?? {}) };
+  return { ...emptyData(), ...readJson<Partial<UserData>>(dataKey(accountId)) };
 }
 
 function init(): State {
