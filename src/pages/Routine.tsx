@@ -6,6 +6,7 @@ import { useDerived } from '../lib/derived';
 import { evaluateRoutine, type RoutineEvaluation, type Status } from '../lib/evaluate';
 import { EXERCISES, exerciseById, exerciseName, prescription } from '../lib/exercises';
 import { GOAL_DESC, GOAL_LABEL, MUSCLES, MUSCLE_LABEL, round, uid } from '../lib/format';
+import { SOURCES, sourceById } from '../lib/sources';
 import { CARDIO_BY_GOAL, recommendPrograms, toRoutine, type Recommendation } from '../lib/programs';
 import { actions } from '../lib/store';
 import type { Goal, Profile, Routine as RoutineT, RoutineDay } from '../lib/types';
@@ -79,9 +80,36 @@ function ProgramCard({ rec, best, onPick }: { rec: Recommendation; best: boolean
           ))}
         </div>
       )}
+      <p className="tiny muted" style={{ marginTop: 10 }}>
+        근거: {p.basis} ({p.refs.map((id) => sourceById(id).label).join(', ')})
+      </p>
       <button className={`btn block ${best ? 'primary' : ''}`} style={{ marginTop: 14 }} onClick={onPick}>
         이 프로그램으로 시작
       </button>
+    </Card>
+  );
+}
+
+function SourcesCard() {
+  return (
+    <Card title="루틴 구성 근거" sub="특정 매체의 루틴을 옮기지 않고, 공개된 지침과 메타분석의 처방 기준에 맞춰 구성했습니다.">
+      <details>
+        <summary className="small">참고 문헌 {SOURCES.length}건 보기</summary>
+        <div className="stack" style={{ gap: 10, marginTop: 10 }}>
+          {SOURCES.map((s) => (
+            <div key={s.id}>
+              <a className="small" href={s.url} target="_blank" rel="noreferrer">
+                {s.label}
+              </a>
+              <div className="tiny dim">{s.usedFor}</div>
+              <div className="tiny muted">{s.citation}</div>
+            </div>
+          ))}
+        </div>
+      </details>
+      <p className="tiny muted" style={{ marginTop: 10 }}>
+        일반적인 건강한 성인 기준입니다. 통증이나 질환이 있으면 운동 전에 전문가와 상의하세요.
+      </p>
     </Card>
   );
 }
@@ -270,6 +298,7 @@ export default function Routine() {
             {showAll ? '추천 3개만 보기' : `다른 프로그램 ${recs.length - 3}개 더 보기`}
           </button>
         )}
+        <SourcesCard />
       </>
     );
   }

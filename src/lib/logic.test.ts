@@ -8,6 +8,7 @@ import { weekStart } from './format';
 import { progressInsight } from './progress';
 import { PROGRAMS, programById, recommendPrograms, toRoutine } from './programs';
 import { bestLifts, e1rm, weeklyStats } from './training';
+import { SOURCES } from './sources';
 import type { InBodyRecord, Profile } from './types';
 
 const profile = (p: Partial<Profile> = {}): Profile => ({
@@ -67,6 +68,36 @@ describe('프로그램', () => {
     for (const p of PROGRAMS) {
       expect(p.days.length).toBe(p.daysPerWeek);
       for (const d of p.days) for (const [id] of d.rows) expect(exerciseById(id), `${p.id}:${id}`).toBeDefined();
+    }
+  });
+
+  // 근거 기준 (docs/ROUTINE_SOURCES.md): ACSM 2026, Schoenfeld 2016·2017
+  it('모든 프로그램은 큰 근육을 주 2회 이상 자극한다', () => {
+    for (const p of PROGRAMS) {
+      const { freq } = countSets(toRoutine(p, 'recomp'));
+      for (const m of ['chest', 'back', 'shoulders', 'quads', 'hamstrings', 'glutes'] as const) {
+        expect(freq[m], `${p.id}:${m}`).toBeGreaterThanOrEqual(2);
+      }
+    }
+  });
+
+  it('큰 근육 주간 세트: 최소 구성은 6세트, 주 4일 이상은 10세트 이상', () => {
+    for (const p of PROGRAMS) {
+      const { sets } = countSets(toRoutine(p, 'recomp'));
+      const floor = p.daysPerWeek >= 4 ? 10 : p.daysPerWeek === 3 ? 7.5 : 6;
+      for (const m of ['chest', 'back', 'shoulders', 'quads', 'hamstrings', 'glutes'] as const) {
+        expect(sets[m], `${p.id}:${m}`).toBeGreaterThanOrEqual(floor);
+        expect(sets[m], `${p.id}:${m}`).toBeLessThanOrEqual(20);
+      }
+    }
+  });
+
+  it('한 세션은 24세트를 넘지 않고, 모든 프로그램에 근거 문헌이 있다', () => {
+    for (const p of PROGRAMS) {
+      for (const d of p.days) expect(d.rows.reduce((a, r) => a + r[1], 0), `${p.id}:${d.name}`).toBeLessThanOrEqual(24);
+      expect(p.basis.length).toBeGreaterThan(20);
+      expect(p.refs.length).toBeGreaterThan(0);
+      for (const id of p.refs) expect(SOURCES.some((s) => s.id === id), `${p.id}:${id}`).toBe(true);
     }
   });
 

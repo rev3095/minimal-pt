@@ -1,9 +1,12 @@
-// 프로그램 라이브러리와 추천. 인바디 분석 결과(목표·체지방·근육 수준)와
+// 프로그램 라이브러리와 추천. 각 프로그램은 sources.ts 의 지침·메타분석 기준에 맞춰 구성했고,
+// logic.test.ts 가 그 기준(부위당 주 2회, 주간 세트 하한, 세션 길이)을 검사한다.
+// 인바디 분석 결과(목표·체지방·근육 수준)와
 // 프로필(경력·주당 가능 일수·장비)로 점수를 매겨 고른다.
 import type { BodyAnalysis } from './body';
 import { ageOf } from './body';
 import { exerciseById } from './exercises';
 import { GOAL_LABEL, isoDate, uid } from './format';
+import type { SourceId } from './sources';
 import type { Equipment, Goal, Level, Profile, Routine, RoutineDay } from './types';
 
 type Row = [exerciseId: string, sets: number, repMin: number, repMax: number];
@@ -12,6 +15,10 @@ export interface Program {
   id: string;
   name: string;
   summary: string;
+  /** 이 구성이 어떤 처방 기준을 따르는지 (화면에 표시) */
+  basis: string;
+  /** 근거 문헌 (sources.ts) */
+  refs: SourceId[];
   daysPerWeek: number;
   equipment: Equipment;
   levels: Level[];
@@ -27,6 +34,8 @@ export const PROGRAMS: Program[] = [
     id: 'minimal2',
     name: '미니멀 전신 2일',
     summary: '주 2회, 복합 운동 위주로 꼭 필요한 것만.',
+    basis: '전신을 주 2회 자극하는 최소 구성입니다. 부위당 주 6–7세트로 근비대 권장량(약 10세트)보다 적지만, 지침상 유지와 입문 단계의 향상에는 충분합니다.',
+    refs: ['acsm2026', 'who2020', 'freq2016'],
     daysPerWeek: 2,
     equipment: 'gym',
     levels: ['beginner', 'intermediate'],
@@ -60,6 +69,8 @@ export const PROGRAMS: Program[] = [
     id: 'full3',
     name: '전신 3일',
     summary: '모든 부위를 주 2–3회 자극. 입문자에게 가장 효율적.',
+    basis: '전신 3회로 큰 근육을 주 2–3회, 부위당 주 8–11세트 자극합니다. 복합 종목은 6–10회, 보조 종목은 8–15회입니다.',
+    refs: ['acsm2026', 'freq2016', 'volume2017', 'load2021'],
     daysPerWeek: 3,
     equipment: 'gym',
     levels: ['beginner', 'intermediate'],
@@ -104,6 +115,8 @@ export const PROGRAMS: Program[] = [
     id: 'cut3',
     name: '체지방 감량 전신 3일',
     summary: '머신·덤벨 중심 전신 운동 + 유산소. 관절 부담이 적습니다.',
+    basis: '머신·덤벨로도 프리웨이트와 같은 효과를 얻는다는 근거에 따라 관절 부담이 적은 종목으로 구성했고, 유산소는 WHO 권장량에 맞췄습니다.',
+    refs: ['acsm2026', 'who2020', 'freq2016'],
     daysPerWeek: 3,
     equipment: 'gym',
     levels: ['beginner', 'intermediate'],
@@ -149,6 +162,8 @@ export const PROGRAMS: Program[] = [
     id: 'ul4',
     name: '상·하체 4일',
     summary: '상체 2일·하체 2일. 부위당 주 2회, 볼륨과 회복의 균형.',
+    basis: '상·하체를 2회씩 나눠 모든 부위를 주 2회, 큰 근육은 주 10–16세트 자극합니다.',
+    refs: ['acsm2026', 'freq2016', 'volume2017', 'load2021'],
     daysPerWeek: 4,
     equipment: 'gym',
     levels: ['beginner', 'intermediate', 'advanced'],
@@ -207,6 +222,8 @@ export const PROGRAMS: Program[] = [
     id: 'pplul5',
     name: 'PPL + 상·하체 5일',
     summary: '밀기·당기기·하체에 상·하체를 더해 부위당 주 2회.',
+    basis: '밀기·당기기·하체에 상·하체를 더해 부위당 주 2회를 맞추고, 큰 근육은 주 10–16세트입니다.',
+    refs: ['acsm2026', 'freq2016', 'volume2017', 'load2021'],
     daysPerWeek: 5,
     equipment: 'gym',
     levels: ['intermediate', 'advanced'],
@@ -270,6 +287,8 @@ export const PROGRAMS: Program[] = [
     id: 'ppl6',
     name: 'PPL 6일',
     summary: '밀기·당기기·하체를 주 2바퀴. 볼륨이 가장 높습니다.',
+    basis: '밀기·당기기·하체를 주 2바퀴 돌려 부위당 주 2회, 큰 근육 주 12–20세트로 볼륨이 가장 높습니다. 경력자에게만 권합니다.',
+    refs: ['acsm2026', 'freq2016', 'volume2017', 'load2021'],
     daysPerWeek: 6,
     equipment: 'gym',
     levels: ['advanced'],
@@ -332,6 +351,7 @@ export const PROGRAMS: Program[] = [
           ['hip_thrust', 4, 8, 12],
           ['leg_ext', 3, 12, 15],
           ['leg_curl', 3, 10, 15],
+          ['calf_raise', 3, 10, 15],
           ['hanging_raise', 3, 8, 15],
         ],
       },
@@ -341,6 +361,8 @@ export const PROGRAMS: Program[] = [
     id: 'home3',
     name: '홈트 전신 3일',
     summary: '덤벨과 맨몸만으로 하는 전신 루틴.',
+    basis: '덤벨·맨몸 운동도 근력과 근육량을 의미 있게 늘린다는 근거에 따라, 전신을 주 2–3회 자극하도록 구성했습니다.',
+    refs: ['acsm2026', 'freq2016', 'who2020'],
     daysPerWeek: 3,
     equipment: 'home',
     levels: ['beginner', 'intermediate'],
@@ -387,6 +409,8 @@ export const PROGRAMS: Program[] = [
     id: 'home4',
     name: '홈트 상·하체 4일',
     summary: '덤벨로 상체·하체를 나눠 주 2회씩.',
+    basis: '덤벨만으로 상·하체를 2회씩 나눠 부위당 주 2회, 큰 근육 주 10세트 이상을 맞췄습니다.',
+    refs: ['acsm2026', 'freq2016', 'volume2017'],
     daysPerWeek: 4,
     equipment: 'home',
     levels: ['intermediate', 'advanced'],
