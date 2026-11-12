@@ -1,45 +1,49 @@
-/* Minimal PT — 무채색 바탕에 파랑 하나만 강조색으로 쓴다. 차트 색도 같은 토큰을 쓴다. */
+/* Minimal PT — 흑백 미니멀. 색은 검정·흰색과 회색 단계만 쓴다.
+   상태(좋음·보완·부족)는 색이 아니라 채움·회색·빈 원과 ✓ ! ✕ 기호로 구분한다. */
 :root {
   color-scheme: light;
-  --page: #f9f9f7;
-  --surface: #fcfcfb;
-  --ink: #0b0b0b;
-  --ink-2: #52514e;
-  --muted: #898781;
-  --grid: #e1e0d9;
-  --axis: #c3c2b7;
-  --border: rgba(11, 11, 11, 0.1);
-  --track: #eeede8;
-  --accent: #2a78d6;
-  --accent-soft: #cde2fb;
-  --accent-wash: rgba(42, 120, 214, 0.1);
-  --on-ink: #fcfcfb;
-  --good: #0ca30c;
-  --warning: #fab219;
-  --critical: #d03b3b;
-  --good-text: #006300;
-  --critical-text: #b02a2a;
-  --radius: 14px;
+  --page: #ffffff;
+  --surface: #ffffff;
+  --ink: #000000;
+  --ink-2: #3d3d3d;
+  --muted: #8c8c8c;
+  --grid: #ededed;
+  --axis: #c8c8c8;
+  --border: #e3e3e3;
+  --track: #f2f2f2;
+  --accent: #000000;
+  --accent-soft: #dedede;
+  --accent-wash: rgba(0, 0, 0, 0.05);
+  --on-ink: #ffffff;
+  --good: #000000;
+  --warning: #9e9e9e;
+  --critical: #000000;
+  --good-text: #000000;
+  --critical-text: #000000;
+  --radius: 12px;
   --font: 'Pretendard', system-ui, -apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --page: #0d0d0d;
-    --surface: #1a1a19;
-    --ink: #f0efec;
-    --ink-2: #c3c2b7;
-    --muted: #898781;
-    --grid: #2c2c2a;
-    --axis: #383835;
-    --border: rgba(255, 255, 255, 0.1);
-    --track: #2c2c2a;
-    --accent: #3987e5;
-    --accent-soft: #184f95;
-    --accent-wash: rgba(57, 135, 229, 0.14);
-    --on-ink: #0d0d0d;
-    --good-text: #0ca30c;
-    --critical-text: #e66767;
+    --page: #000000;
+    --surface: #000000;
+    --ink: #ffffff;
+    --ink-2: #c7c7c7;
+    --muted: #7a7a7a;
+    --grid: #1f1f1f;
+    --axis: #3a3a3a;
+    --border: #262626;
+    --track: #161616;
+    --accent: #ffffff;
+    --accent-soft: #3a3a3a;
+    --accent-wash: rgba(255, 255, 255, 0.07);
+    --on-ink: #000000;
+    --good: #ffffff;
+    --warning: #7a7a7a;
+    --critical: #ffffff;
+    --good-text: #ffffff;
+    --critical-text: #ffffff;
   }
 }
 
@@ -350,7 +354,7 @@ a {
 .stat {
   padding: 10px 12px;
   border-radius: 10px;
-  background: var(--page);
+  background: var(--track);
   min-width: 0;
 }
 .stat .label {
@@ -425,8 +429,12 @@ a {
   background: transparent;
   color: var(--ink-2);
 }
+/* 지우기 같은 되돌릴 수 없는 버튼: 색 대신 굵은 글씨와 밑줄 */
 .btn.danger {
   color: var(--critical-text);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .btn:disabled {
   opacity: 0.45;
@@ -529,9 +537,8 @@ a {
   white-space: nowrap;
 }
 .seg button[aria-pressed='true'] {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 0 0 1px var(--border);
+  background: var(--ink);
+  color: var(--on-ink);
 }
 .chip {
   display: inline-flex;
@@ -563,8 +570,10 @@ a {
 .dot.warn {
   background: var(--warning);
 }
+/* 부족은 빈 원: 채운 원(좋음)·회색(보완)과 색 없이 구분 */
 .dot.bad {
-  background: var(--critical);
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--critical);
 }
 .dot.info {
   background: var(--muted);
@@ -572,12 +581,15 @@ a {
 .notice {
   padding: 10px 12px;
   border-radius: 10px;
-  background: var(--page);
+  background: var(--track);
   font-size: 13px;
   color: var(--ink-2);
 }
 .notice.error {
-  color: var(--critical-text);
+  background: transparent;
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+  font-weight: 550;
 }
 .list {
   list-style: none;

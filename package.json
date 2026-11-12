@@ -14,7 +14,7 @@
     "app:sync": "npm run build && cap sync",
     "app:android": "npm run app:sync && cap open android",
     "app:ios": "npm run app:sync && cap open ios",
-    "app:assets": "node scripts/make-app-assets.mjs && capacitor-assets generate --android --ios --iconBackgroundColor #0b0b0b --iconBackgroundColorDark #0b0b0b --splashBackgroundColor #f9f9f7 --splashBackgroundColorDark #0b0b0b",
+    "app:assets": "node scripts/make-app-assets.mjs && capacitor-assets generate --android --ios --iconBackgroundColor #000000 --iconBackgroundColorDark #000000 --splashBackgroundColor #ffffff --splashBackgroundColorDark #000000",
     "app:apk": "npm run app:sync && cd android && gradlew assembleDebug"
   },
   "dependencies": {

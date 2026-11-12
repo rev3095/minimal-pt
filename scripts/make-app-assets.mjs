@@ -3,10 +3,10 @@
 import { mkdirSync } from 'node:fs';
 import sharp from 'sharp';
 
-const INK = '#0b0b0b';
-const PAPER = '#f9f9f7';
-const ON_INK = '#fcfcfb';
-const ACCENT = '#2a78d6';
+const INK = '#000000';
+const PAPER = '#ffffff';
+const ON_INK = '#ffffff';
+const ACCENT = '#ffffff';
 
 // 64 단위 로고의 M과 점. scale·offset 으로 위치를 잡는다.
 const mark = (scale, ox, oy, stroke) => `
@@ -28,7 +28,7 @@ const files = {
   'assets/icon-background.png': svg(S, S, `<rect width="${S}" height="${S}" fill="${INK}"/>`),
   // 스플래시: 밝은 배경 가운데 둥근 사각 로고
   'assets/splash.png': svg(2732, 2732, `<rect width="2732" height="2732" fill="${PAPER}"/><rect x="1166" y="1166" width="400" height="400" rx="88" fill="${INK}"/>${mark(400 / 64, 1166, 1166, ON_INK)}`),
-  'assets/splash-dark.png': svg(2732, 2732, `<rect width="2732" height="2732" fill="${INK}"/><rect x="1166" y="1166" width="400" height="400" rx="88" fill="#1c1c1b"/>${mark(400 / 64, 1166, 1166, ON_INK)}`),
+  'assets/splash-dark.png': svg(2732, 2732, `<rect width="2732" height="2732" fill="${INK}"/><rect x="1166" y="1166" width="400" height="400" rx="88" fill="#141414"/>${mark(400 / 64, 1166, 1166, ON_INK)}`),
 };
 
 mkdirSync('assets', { recursive: true });
