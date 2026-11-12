@@ -91,7 +91,13 @@ export interface WorkoutLog {
 export interface WorkoutDraft {
   date: string;
   dayName: string;
-  exercises: { exerciseId: string; target: string; sets: { weight: string; reps: string }[] }[];
+  exercises: {
+    exerciseId: string;
+    target: string;
+    /** 점진적 과부하 안내 (progression.ts). 예전 초안에는 없다. */
+    hint?: { kind: 'first' | 'increase' | 'hold' | 'reduce'; message: string };
+    sets: { weight: string; reps: string }[];
+  }[];
 }
 
 export interface UserData {

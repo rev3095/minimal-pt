@@ -9,7 +9,9 @@ import { progressInsight } from './progress';
 import { CARDIO_BY_GOAL, PROGRAMS, WHO_CARDIO_MAX, WHO_CARDIO_MIN, cardioMinutes, programById, recommendPrograms, toRoutine } from './programs';
 import { bestLifts, e1rm, weeklyStats } from './training';
 import { SOURCES } from './sources';
-import type { InBodyRecord, Profile } from './types';
+import { nextWeight, progressionHint } from './progression';
+import { startDraft } from './session';
+import type { InBodyRecord, Profile, WorkoutLog } from './types';
 
 const profile = (p: Partial<Profile> = {}): Profile => ({
   sex: 'male',
@@ -21,6 +23,57 @@ const profile = (p: Partial<Profile> = {}): Profile => ({
   ...p,
 });
 const rec = (weight: number, smm: number, fatMass: number, date = '2026-01-01'): InBodyRecord => ({ id: 'x', date, weight, smm, fatMass, source: 'manual' });
+
+const log = (date: string, exerciseId: string, sets: [number, number][]): WorkoutLog => ({
+  id: date,
+  date,
+  dayName: 'A',
+  exercises: [{ exerciseId, sets: sets.map(([weight, reps]) => ({ weight, reps })) }],
+});
+
+describe('점진적 과부하', () => {
+  it('모든 세트가 상한을 채우면 약 5% 올린다 (ACSM 2–10% 범위)', () => {
+    const h = progressionHint('squat', [6, 10], [log('2026-01-01', 'squat', [[100, 10], [100, 10], [100, 10]])]);
+    expect(h.kind).toBe('increase');
+    expect(h.weight).toBe(105);
+  });
+
+  it('가벼운 무게도 최소 원판 단위만큼은 올리고, 10%는 넘기지 않는다', () => {
+    expect(nextWeight(20, 2.5)).toBe(22.5);
+    expect(nextWeight(60, 2.5)).toBe(62.5);
+    expect(nextWeight(200, 2.5)).toBe(210);
+  });
+
+  it('범위 안이면 같은 무게를 유지한다', () => {
+    const h = progressionHint('bench', [6, 10], [log('2026-01-01', 'bench', [[60, 10], [60, 8], [60, 7]])]);
+    expect(h.kind).toBe('hold');
+    expect(h.weight).toBe(60);
+  });
+
+  it('두 번 연속 하한 미달이면 약 10% 낮춘다', () => {
+    const logs = [log('2026-01-01', 'bench', [[80, 4], [80, 4], [80, 6]]), log('2026-01-04', 'bench', [[80, 5], [80, 4], [80, 4]])];
+    const h = progressionHint('bench', [6, 10], logs);
+    expect(h.kind).toBe('reduce');
+    expect(h.weight).toBe(72.5);
+    expect(progressionHint('bench', [6, 10], logs.slice(0, 1)).kind).toBe('hold');
+  });
+
+  it('워밍업 세트는 작업 무게 판단에서 빠진다', () => {
+    const h = progressionHint('squat', [6, 10], [log('2026-01-01', 'squat', [[40, 5], [100, 10], [100, 10]])]);
+    expect(h.kind).toBe('increase');
+  });
+
+  it('맨몸·시간 종목은 무게 대신 난이도를 올린다', () => {
+    expect(progressionHint('plank', [30, 60], [log('2026-01-01', 'plank', [[0, 60], [0, 60]])]).message).toContain('10초');
+    expect(progressionHint('pushup', [8, 15], [log('2026-01-01', 'pushup', [[0, 15], [0, 15]])]).weight).toBeUndefined();
+  });
+
+  it('초안은 작업 세트만 새 무게로 채우고 안내를 붙인다', () => {
+    const d = startDraft({ id: 'd', name: 'A', exercises: [{ exerciseId: 'squat', sets: 3, reps: [6, 10] }] }, [log('2026-01-01', 'squat', [[40, 5], [100, 10], [100, 10]])]);
+    expect(d.exercises[0]!.sets.map((s) => s.weight)).toEqual(['40', '105', '105']);
+    expect(d.exercises[0]!.hint?.kind).toBe('increase');
+  });
+});
 
 describe('체성분 분석', () => {
   it('체지방이 많고 근육이 부족하면 C형, 감량 목표', () => {

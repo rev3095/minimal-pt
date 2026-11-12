@@ -9,6 +9,8 @@ import { actions } from '../lib/store';
 import { lastSetsOf, logTotals, weeklyStats } from '../lib/training';
 import type { WorkoutDraft, WorkoutLog } from '../lib/types';
 
+const HINT_DOT = { first: 'warn', increase: 'good', hold: 'warn', reduce: 'bad' } as const;
+
 function ActiveWorkout({ draft, logs }: { draft: WorkoutDraft; logs: WorkoutLog[] }) {
   const [error, setError] = useState('');
   const patchSet = (ei: number, si: number, key: 'weight' | 'reps', v: string) =>
@@ -53,6 +55,16 @@ function ActiveWorkout({ draft, logs }: { draft: WorkoutDraft; logs: WorkoutLog[
           const lastText = last ? last.map((s) => (s.weight > 0 ? `${fmt(s.weight)}×${s.reps}` : `${s.reps}`)).join(', ') : null;
           return (
             <Card key={`${ex.exerciseId}-${ei}`} title={exerciseName(ex.exerciseId)} sub={`목표 ${ex.target}${lastText ? ` · 지난번 ${lastText}` : ''}`}>
+              {ex.hint && (
+                <div className="verdict small" style={{ marginBottom: 10 }}>
+                  <span className={`dot ${HINT_DOT[ex.hint.kind]}`} aria-hidden />
+                  <span>
+                    {ex.hint.kind === 'increase' && <b>증량 </b>}
+                    {ex.hint.kind === 'reduce' && <b>감량 </b>}
+                    {ex.hint.message}
+                  </span>
+                </div>
+              )}
               <div className="set-grid tiny muted">
                 <span />
                 <span style={{ textAlign: 'center' }}>{info?.bodyweight ? '추가 중량 kg' : '무게 kg'}</span>

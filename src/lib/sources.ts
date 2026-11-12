@@ -2,7 +2,7 @@
 // 아래 지침·메타분석의 처방 기준(빈도·주간 세트·부하)에 맞춰 직접 구성했다.
 // 기준과 감사 결과는 docs/ROUTINE_SOURCES.md 에 있다.
 
-export type SourceId = 'acsm2026' | 'volume2017' | 'freq2016' | 'load2021' | 'who2020' | 'nsca2019';
+export type SourceId = 'acsm2026' | 'acsm2009' | 'volume2017' | 'freq2016' | 'load2021' | 'who2020' | 'nsca2019';
 
 export interface Source {
   id: SourceId;
@@ -22,6 +22,14 @@ export const SOURCES: Source[] = [
       'American College of Sports Medicine Position Stand. Resistance Training Prescription for Muscle Function, Hypertrophy, and Physical Performance in Healthy Adults: An Overview of Reviews. Med Sci Sports Exerc. 2026.',
     url: 'https://journals.lww.com/acsm-msse/fulltext/2026/04000/american_college_of_sports_medicine_position.21.aspx',
     usedFor: '주요 근육군 주 2회 이상, 근비대는 부위당 주 10세트 안팎, 머신·프리웨이트·맨몸 모두 유효',
+  },
+  {
+    id: 'acsm2009',
+    label: 'ACSM 2009 진행 모델',
+    citation:
+      'Ratamess NA, et al. American College of Sports Medicine position stand. Progression models in resistance training for healthy adults. Med Sci Sports Exerc. 2009;41(3):687-708.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/19204579/',
+    usedFor: '목표 횟수를 1–2회 넘길 수 있으면 부하를 2–10% 올림 (앱은 약 5%, 최소 원판 단위)',
   },
   {
     id: 'volume2017',

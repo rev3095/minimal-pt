@@ -1,6 +1,7 @@
 // 운동 세션: 루틴의 하루를 "진행 중인 운동"으로 만들고, 끝나면 기록으로 바꾼다.
 import { prescription } from './exercises';
 import { isoDate } from './format';
+import { progressionHint } from './progression';
 import { lastSetsOf } from './training';
 import type { Routine, RoutineDay, WorkoutDraft, WorkoutLog } from './types';
 
@@ -13,19 +14,25 @@ export function nextDayIndex(routine: Routine, logs: WorkoutLog[]): number {
   return 0;
 }
 
-/** 지난번 무게를 미리 채운 초안을 만든다. */
+/** 지난번 무게를 미리 채운 초안을 만든다. 증량·감량 안내가 있으면 작업 세트 무게를 그 값으로 바꾼다. */
 export function startDraft(day: RoutineDay, logs: WorkoutLog[], date: string = isoDate()): WorkoutDraft {
   return {
     date,
     dayName: day.name,
     exercises: day.exercises.map((ex) => {
       const last = lastSetsOf(logs, ex.exerciseId);
+      const hint = progressionHint(ex.exerciseId, ex.reps, logs);
+      const lastTop = last ? Math.max(0, ...last.map((s) => s.weight)) : 0;
       return {
         exerciseId: ex.exerciseId,
         target: prescription(ex.exerciseId, ex.sets, ex.reps),
+        hint: { kind: hint.kind, message: hint.message },
         sets: Array.from({ length: ex.sets }, (_, i) => {
           const prev = last?.[Math.min(i, last.length - 1)];
-          return { weight: prev && prev.weight > 0 ? String(prev.weight) : '', reps: '' };
+          if (!prev || prev.weight <= 0) return { weight: '', reps: '' };
+          // 지난번 가장 무거운 세트(작업 세트)만 새 무게로 바꾸고, 가벼운 세트는 그대로 둔다.
+          const w = hint.weight !== undefined && prev.weight === lastTop ? hint.weight : prev.weight;
+          return { weight: String(w), reps: '' };
         }),
       };
     }),
