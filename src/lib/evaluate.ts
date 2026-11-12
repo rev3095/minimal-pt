@@ -1,5 +1,6 @@
 // 루틴 평가: 부위별 주간 세트 수, 빈도, 밀기/당기기·상/하체 균형, 세션 길이, 목표 적합성.
 import { exerciseById, EXERCISES } from './exercises';
+import { WHO_CARDIO_MIN } from './programs';
 import { GOAL_LABEL, MUSCLE_LABEL, MUSCLES, round } from './format';
 import type { Goal, Level, Muscle, Routine } from './types';
 
@@ -220,11 +221,16 @@ export function evaluateRoutine(routine: Routine, level: Level, goal: Goal, age:
   let goalMsg = `${GOAL_LABEL[goal]} 목표에 맞는 구성입니다.`;
   const majorAvg = MAJOR.reduce((a, m) => a + sets[m], 0) / MAJOR.length;
   const majorMid = MAJOR.reduce((a, m) => a + (targets[m][0] + targets[m][1]) / 2, 0) / MAJOR.length;
+  // WHO 2020: 중강도 유산소 주 150분 이상. 감량 목표에서만 점수에 반영하고, 나머지는 제안만 한다.
+  const cardioMin = routine.cardio.sessions * routine.cardio.minutes;
+  if (cardioMin < WHO_CARDIO_MIN && goal !== 'cut') {
+    suggestions.push(`유산소가 주 ${cardioMin}분입니다. 건강을 위해 빠르게 걷기 수준으로 주 ${WHO_CARDIO_MIN}분 이상을 권합니다(WHO).`);
+  }
   if (goal === 'cut') {
-    if (routine.cardio.sessions < 2) {
-      goalRatio = 0.5;
-      goalMsg = '감량 목표인데 유산소가 주 2회 미만입니다.';
-      suggestions.push('감량 목표에는 주 2–3회, 20–30분 유산소(또는 하루 8천 보 이상)를 더하세요.');
+    if (cardioMin < WHO_CARDIO_MIN) {
+      goalRatio = cardioMin < WHO_CARDIO_MIN / 2 ? 0.5 : 0.7;
+      goalMsg = `감량 목표인데 유산소가 주 ${cardioMin}분으로 권장 하한(${WHO_CARDIO_MIN}분)에 못 미칩니다.`;
+      suggestions.push(`감량 목표에는 빠르게 걷기 수준의 유산소를 주 ${WHO_CARDIO_MIN}분 이상(예: 주 5회 × 30–40분) 하세요.`);
     }
   } else if (goal === 'bulk') {
     if (majorAvg < majorMid * 0.8) {

@@ -5,7 +5,7 @@ import { COHORT_SOURCE, topPercent, type Dist } from '../lib/cohort';
 import { useDerived } from '../lib/derived';
 import { addDays, fmt, isoDate, longDate, round, signed } from '../lib/format';
 import { progressInsight } from '../lib/progress';
-import { KEY_LIFTS, LIFT_LABEL, bestLifts, periodSummary, strengthLevel } from '../lib/training';
+import { KEY_LIFTS, LIFT_LABEL, STRENGTH_NOTE, bestLifts, periodSummary, strengthLevel } from '../lib/training';
 
 function StripRow({ label, mine, avg, value, dist, verdict }: { label: string; mine: string; avg: string; value: number; dist: Dist; verdict: ReactNode }) {
   return (
@@ -173,6 +173,9 @@ export default function Compare() {
           ) : (
             <p className="small dim">스쿼트·벤치프레스·데드리프트·오버헤드 프레스를 기록하면 체중 대비 근력을 비교합니다.</p>
           )}
+          <p className="tiny muted" style={{ marginTop: 8 }}>
+            {STRENGTH_NOTE}
+          </p>
         </Card>
 
         <Card title="훈련과 체성분 변화" sub={insight && from ? `${longDate(from.date)} → ${longDate(latest.date)} · ${insight.days}일` : undefined}>

@@ -7,7 +7,7 @@ import { evaluateRoutine, type RoutineEvaluation, type Status } from '../lib/eva
 import { EXERCISES, exerciseById, exerciseName, prescription } from '../lib/exercises';
 import { GOAL_DESC, GOAL_LABEL, MUSCLES, MUSCLE_LABEL, round, uid } from '../lib/format';
 import { SOURCES, sourceById } from '../lib/sources';
-import { CARDIO_BY_GOAL, recommendPrograms, toRoutine, type Recommendation } from '../lib/programs';
+import { CARDIO_BY_GOAL, WHO_CARDIO_MAX, WHO_CARDIO_MIN, cardioMinutes, recommendPrograms, toRoutine, type Recommendation } from '../lib/programs';
 import { actions } from '../lib/store';
 import type { Goal, Profile, Routine as RoutineT, RoutineDay } from '../lib/types';
 
@@ -337,7 +337,7 @@ export default function Routine() {
         </div>
         <div className="stack">
           {ev && <VolumeCard ev={ev} />}
-          <Card title="유산소" sub={`${GOAL_LABEL[goal]} 권장: 주 ${cardioRec.sessions}회 × ${cardioRec.minutes}분`}>
+          <Card title="유산소" sub={`${GOAL_LABEL[goal]} 권장: 주 ${cardioRec.sessions}회 × ${cardioRec.minutes}분 (주 ${cardioMinutes(cardioRec)}분)`}>
             <div className="row between">
               <span className="small">주당 횟수</span>
               <div className="stepper">
@@ -362,6 +362,15 @@ export default function Routine() {
                 </button>
               </div>
             </div>
+            <div className="verdict" style={{ marginTop: 10 }}>
+              <span className={`dot ${cardioMinutes(routine.cardio) >= WHO_CARDIO_MIN ? 'good' : 'warn'}`} aria-hidden />
+              <span>
+                현재 주 {cardioMinutes(routine.cardio)}분 · WHO 권장 {WHO_CARDIO_MIN}–{WHO_CARDIO_MAX}분
+              </span>
+            </div>
+            <p className="tiny muted" style={{ marginTop: 6 }}>
+              빠르게 걷기처럼 숨이 조금 차는 중강도 기준입니다. 달리기 같은 고강도는 1분을 2분으로 계산하세요. 근력 운동 시간은 포함하지 않습니다.
+            </p>
           </Card>
         </div>
       </div>

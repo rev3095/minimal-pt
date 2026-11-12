@@ -463,12 +463,19 @@ export const PROGRAMS: Program[] = [
 
 export const programById = (id: string) => PROGRAMS.find((p) => p.id === id);
 
+/** WHO 2020: 성인은 주 150–300분의 중강도 유산소(빠르게 걷기 수준). 근력 운동 시간은 여기에 넣지 않는다. */
+export const WHO_CARDIO_MIN = 150;
+export const WHO_CARDIO_MAX = 300;
+
+// 중강도 기준 분량. 모든 목표가 WHO 하한(주 150분)을 채우고, 감량은 범위 중간(주 200분)으로 잡는다.
 export const CARDIO_BY_GOAL: Record<Goal, { sessions: number; minutes: number }> = {
-  cut: { sessions: 3, minutes: 30 },
-  recomp: { sessions: 2, minutes: 20 },
-  bulk: { sessions: 1, minutes: 20 },
-  maintain: { sessions: 2, minutes: 20 },
+  cut: { sessions: 5, minutes: 40 },
+  recomp: { sessions: 5, minutes: 30 },
+  bulk: { sessions: 5, minutes: 30 },
+  maintain: { sessions: 5, minutes: 30 },
 };
+
+export const cardioMinutes = (c: { sessions: number; minutes: number }) => c.sessions * c.minutes;
 
 export function toRoutine(program: Program, goal: Goal): Routine {
   const days: RoutineDay[] = program.days.map((d) => ({

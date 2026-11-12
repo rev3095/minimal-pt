@@ -6,7 +6,7 @@ import { countSets, evaluateRoutine } from './evaluate';
 import { exerciseById } from './exercises';
 import { weekStart } from './format';
 import { progressInsight } from './progress';
-import { PROGRAMS, programById, recommendPrograms, toRoutine } from './programs';
+import { CARDIO_BY_GOAL, PROGRAMS, WHO_CARDIO_MAX, WHO_CARDIO_MIN, cardioMinutes, programById, recommendPrograms, toRoutine } from './programs';
 import { bestLifts, e1rm, weeklyStats } from './training';
 import { SOURCES } from './sources';
 import type { InBodyRecord, Profile } from './types';
@@ -99,6 +99,22 @@ describe('프로그램', () => {
       expect(p.refs.length).toBeGreaterThan(0);
       for (const id of p.refs) expect(SOURCES.some((s) => s.id === id), `${p.id}:${id}`).toBe(true);
     }
+  });
+
+  it('목표별 유산소 처방은 WHO 범위(주 150–300분) 안에 있다', () => {
+    for (const c of Object.values(CARDIO_BY_GOAL)) {
+      expect(cardioMinutes(c)).toBeGreaterThanOrEqual(WHO_CARDIO_MIN);
+      expect(cardioMinutes(c)).toBeLessThanOrEqual(WHO_CARDIO_MAX);
+    }
+  });
+
+  it('감량 목표에서 유산소가 주 150분에 못 미치면 감점과 제안이 나온다', () => {
+    const r = toRoutine(programById('cut3')!, 'cut');
+    const full = evaluateRoutine(r, 'beginner', 'cut', 30);
+    r.cardio = { sessions: 3, minutes: 30 };
+    const low = evaluateRoutine(r, 'beginner', 'cut', 30);
+    expect(low.score).toBeLessThan(full.score);
+    expect(low.suggestions.some((s) => s.includes('150분'))).toBe(true);
   });
 
   it('홈트 프로그램은 집에서 가능한 종목만 쓴다', () => {

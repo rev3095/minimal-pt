@@ -112,11 +112,15 @@ export function lastSetsOf(logs: WorkoutLog[], exerciseId: string) {
 export const LIFT_LABEL: Record<KeyLift, string> = { squat: '스쿼트', bench: '벤치프레스', deadlift: '데드리프트', ohp: '오버헤드 프레스' };
 export const KEY_LIFTS: KeyLift[] = ['squat', 'bench', 'deadlift', 'ohp'];
 
-// 체중 대비 추정 1RM 배수로 본 근력 단계. 널리 쓰이는 일반 참고치를 단순화한 값이다.
+// 체중 대비 추정 1RM 배수로 본 근력 단계.
+// 주의: 공인된 표준이 아니다. 네 종목의 체중 대비 단계를 일반 성인 기준으로 제시한 동료심사 문헌은
+// 찾지 못했고(2026-11 조사), 온라인 기준표들은 서로 수치가 다르다. 아래는 그런 기준표들의 대략적인
+// 범위를 단순화한 참고치이며, 화면에도 STRENGTH_NOTE 로 그 사실을 표시한다.
 const STRENGTH_STEPS: Record<Sex, Record<KeyLift, [number, number, number, number]>> = {
   male: { squat: [0.75, 1.25, 1.5, 2.25], bench: [0.5, 0.75, 1.25, 1.75], deadlift: [1.0, 1.5, 2.0, 2.5], ohp: [0.35, 0.55, 0.8, 1.1] },
   female: { squat: [0.5, 0.75, 1.25, 1.5], bench: [0.25, 0.5, 0.75, 1.0], deadlift: [0.5, 1.0, 1.25, 1.75], ohp: [0.2, 0.35, 0.5, 0.75] },
 };
+export const STRENGTH_NOTE = '근력 단계는 공인 표준이 아닌 일반 참고치입니다. 정확한 자세로 든 기록만 비교하세요.';
 const STEP_NAMES = ['입문', '초급', '중급', '상급', '엘리트'];
 
 export function strengthLevel(sex: Sex, lift: KeyLift, ratio: number): string {
