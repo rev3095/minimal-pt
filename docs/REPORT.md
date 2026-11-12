@@ -32,7 +32,7 @@
 ## 코드 규모와 품질
 
 - 소스 약 5,300줄(화면 8개, 로직 모듈 17개, 서버 미들웨어 1개).
-- `npm run typecheck` 통과, `npm test` 21개 통과, `npm run build` 통과(JS 약 307 kB, gzip 97 kB).
+- `npm run typecheck` 통과, `npm test` 21개 통과, `npm run build` 통과(JS 약 310 kB, gzip 99 kB).
 - 테스트는 `src/lib` 로직만 다룹니다. 화면과 서버 미들웨어 테스트, 린터, CI는 없습니다.
 - git 저장소를 이 폴더에 만들었고 원격은 없습니다.
 
