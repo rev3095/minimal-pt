@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { DELOAD_AFTER_WEEKS, consecutiveTrainingWeeks, deloadByDefault, deloadThisWeek, effortText, fmtClock, restFor } from '../lib/effort';
+import { DELOAD_AFTER_WEEKS, consecutiveTrainingWeeks, deloadThisWeek, effortText, fmtClock, restFor } from '../lib/effort';
+import { BLOCK } from '../lib/periodization';
 import { ColumnChart } from '../components/charts';
 import { HowTo } from '../components/HowTo';
 import { Card, Empty, NumberInput, Stat } from '../components/ui';
 import { useDerived } from '../lib/derived';
 import { exerciseById, exerciseName } from '../lib/exercises';
 import { fmt, isoDate, longDate, shortDate } from '../lib/format';
-import { finishDraft, nextDayIndex, startDraft } from '../lib/session';
+import { draftOptions, finishDraft, nextDayIndex, startDraft } from '../lib/session';
 import { actions } from '../lib/store';
 import { lastSetsOf, logTotals, weeklyStats } from '../lib/training';
 import type { WorkoutDraft, WorkoutLog } from '../lib/types';
@@ -97,6 +98,11 @@ function ActiveWorkout({ draft, logs, homeOnly }: { draft: WorkoutDraft; logs: W
           <h1>
             {draft.dayName}
             {draft.deload && <span className="chip solid" style={{ marginLeft: 8, verticalAlign: 'middle' }}>디로드</span>}
+            {draft.blockWeek && draft.blockWeek !== 4 && (
+              <span className="chip" style={{ marginLeft: 8, verticalAlign: 'middle' }}>
+                블록 {draft.blockWeek}주 · {BLOCK[draft.blockWeek].name}
+              </span>
+            )}
           </h1>
           <p>
             {done}/{total}세트 입력 · 횟수를 적으면 휴식 타이머가 시작됩니다
@@ -219,11 +225,12 @@ export default function Log() {
   const [date, setDate] = useState(isoDate());
   const [shown, setShown] = useState(10);
   const weeks = useMemo(() => weeklyStats(logs, 8), [logs]);
-  // 디로드: 6주 이상 이어서 운동했거나, 이번 주에 이미 디로드로 운동했으면 기본으로 켠다
+  // 디로드: 블록 4주차이거나, (블록을 안 쓰면) 6주 이상 이어서 운동했거나 이번 주가 디로드 주이면 기본으로 켠다
   const streak = consecutiveTrainingWeeks(logs, date);
   const thisWeekIsDeload = deloadThisWeek(logs, date);
+  const opts = routine ? draftOptions(routine, logs, date) : {};
   const [deloadChoice, setDeloadChoice] = useState<boolean | null>(null);
-  const deload = deloadChoice ?? deloadByDefault(logs, date);
+  const deload = deloadChoice ?? !!opts.deload;
 
   if (draft) return <ActiveWorkout draft={draft} logs={logs} homeOnly={data.profile?.equipment === 'home'} />;
 
@@ -248,7 +255,15 @@ export default function Log() {
                 <span>날짜</span>
                 <input className="input" type="date" value={date} max={isoDate()} onChange={(e) => e.target.value && setDate(e.target.value)} />
               </label>
-              {(streak >= DELOAD_AFTER_WEEKS || thisWeekIsDeload || deloadChoice) && (
+              {opts.blockWeek && (
+                <div className="notice" style={{ marginBottom: 10 }}>
+                  <b>
+                    블록 {opts.blockWeek}주차 · {BLOCK[opts.blockWeek].name}
+                  </b>{' '}
+                  {BLOCK[opts.blockWeek].message}
+                </div>
+              )}
+              {!routine.block && (streak >= DELOAD_AFTER_WEEKS || thisWeekIsDeload || deloadChoice) && (
                 <div className="notice" style={{ marginBottom: 10 }}>
                   {thisWeekIsDeload ? (
                     <>이번 주는 디로드 주입니다.</>
@@ -265,7 +280,7 @@ export default function Log() {
               </label>
               <div className="stack" style={{ gap: 8 }}>
                 {routine.days.map((d, i) => (
-                  <button key={d.id} className={`btn block ${i === nextIdx ? 'primary' : ''}`} style={{ justifyContent: 'space-between' }} disabled={d.exercises.length === 0} onClick={() => actions.setDraft(startDraft(d, logs, date, { deload }))}>
+                  <button key={d.id} className={`btn block ${i === nextIdx ? 'primary' : ''}`} style={{ justifyContent: 'space-between' }} disabled={d.exercises.length === 0} onClick={() => actions.setDraft(startDraft(d, logs, date, { deload, blockWeek: opts.blockWeek }))}>
                     <span>{d.name}</span>
                     <span className="small" style={{ opacity: 0.7, fontWeight: 500 }}>
                       {i === nextIdx ? '다음 차례 · ' : ''}

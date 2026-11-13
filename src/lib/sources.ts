@@ -25,7 +25,9 @@ export type SourceId =
   | 'issn_creatine'
   | 'issn_caffeine'
   | 'aasm2015'
-  | 'kdg2021';
+  | 'kdg2021'
+  | 'williams2017'
+  | 'moesgaard2022';
 
 export type SourceArea = 'training' | 'technique' | 'nutrition';
 
@@ -179,6 +181,21 @@ export const SOURCES: Source[] = [
       'Bell L, et al. Integrating Deloading into Strength and Physique Sports Training Programmes: An International Delphi Consensus Approach. Sports Med Open. 2023;9:87.',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10511399/',
     usedFor: '디로드는 볼륨(세트·횟수)을 줄이고 실패에서 더 멀리 멈춤. 보통 4–8주마다 약 1주(간격 자체는 합의 없음)',
+  },
+  {
+    id: 'williams2017',
+    label: '주기화와 근력 메타분석',
+    citation: 'Williams TD, Tolusso DV, Fedewa MV, Esco MR. Comparison of Periodized and Non-Periodized Resistance Training on Maximal Strength: A Meta-Analysis. Sports Med. 2017;47(10):2083-2100.',
+    url: 'https://doi.org/10.1007/s40279-017-0734-y',
+    usedFor: '주기화한 훈련이 1RM을 더 늘림(효과 크기 0.43). 물결형 주기화가 특히 유리',
+  },
+  {
+    id: 'moesgaard2022',
+    label: '볼륨을 맞춘 주기화 메타분석',
+    citation:
+      'Moesgaard L, et al. Effects of Periodization on Strength and Muscle Hypertrophy in Volume-Equated Resistance Training Programs: A Systematic Review and Meta-analysis. Sports Med. 2022;52(7):1647-1666.',
+    url: 'https://doi.org/10.1007/s40279-021-01636-1',
+    usedFor: '같은 볼륨이면 주기화는 근력만 조금 더 늘리고(0.31) 근비대에는 차이 없음 → 블록은 근력 목적에 권장',
   },
   // ── 식단: 감량·증량 속도, 보충제, 생활 습관 ──
   {

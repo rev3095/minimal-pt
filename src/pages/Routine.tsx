@@ -6,7 +6,8 @@ import type { BodyAnalysis } from '../lib/body';
 import { useDerived } from '../lib/derived';
 import { evaluateRoutine, sessionsPerWeek, type RoutineEvaluation, type Status } from '../lib/evaluate';
 import { EXERCISES, exerciseById, exerciseName, prescription } from '../lib/exercises';
-import { GOAL_DESC, GOAL_LABEL, MUSCLES, MUSCLE_LABEL, round, uid } from '../lib/format';
+import { GOAL_DESC, GOAL_LABEL, MUSCLES, MUSCLE_LABEL, isoDate, longDate, round, uid, weekStart } from '../lib/format';
+import { BLOCK, blockAdvice, blockWeekOf, nextBlockStart } from '../lib/periodization';
 import { sourceById, sourcesIn } from '../lib/sources';
 
 const SOURCES = sourcesIn('training');
@@ -147,6 +148,52 @@ function ProgramCard({ rec, best, plan, homeOnly, onPick }: { rec: Recommendatio
           </button>
         )}
       </div>
+    </Card>
+  );
+}
+
+/** 블록 주기화 켜기·끄기와 현재 주차. 근력 목적 중급 이상에 권장(근비대에는 효과 근거 없음) */
+function BlockCard({ routine, goal, level, onChange }: { routine: RoutineT; goal: Goal; level: Profile['level']; onChange: (r: RoutineT) => void }) {
+  const today = isoDate();
+  const advice = blockAdvice(goal, level);
+  const week = routine.block ? blockWeekOf(routine.block.startedAt, today) : null;
+  return (
+    <Card title="블록 주기화" sub={advice.recommended ? '지금 목표에 권장' : '선택 사항'}>
+      <Segmented
+        value={routine.block ? 'on' : 'off'}
+        label="블록 주기화 켜기"
+        onChange={(v) => {
+          if (v === 'on') onChange({ ...routine, block: { startedAt: weekStart(today) } });
+          else {
+            const { block: _drop, ...rest } = routine;
+            onChange(rest);
+          }
+        }}
+        options={[
+          { value: 'off', label: '끔' },
+          { value: 'on', label: '4주 블록' },
+        ]}
+      />
+      <p className="small dim" style={{ marginTop: 10 }}>
+        {advice.text}
+      </p>
+      <ul className="list small" style={{ marginTop: 8 }}>
+        {([1, 2, 3, 4] as const).map((w) => (
+          <li key={w} className="row between" style={{ padding: '6px 0', fontWeight: week === w ? 650 : 400 }}>
+            <span>
+              {w}주 · {BLOCK[w].name}
+              {week === w ? ' (이번 주)' : ''}
+            </span>
+            <span className="muted tiny" style={{ textAlign: 'right' }}>
+              {w === 1 ? '평소 반복' : w === 2 ? '−2–3회 · +5%' : w === 3 ? '3–5회 · +10%' : '세트 절반'}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="tiny muted" style={{ marginTop: 6 }}>
+        스쿼트·벤치·데드리프트·프레스 같은 대표 종목에만 적용하고, 보조 종목은 그대로입니다.
+        {routine.block ? ` 다음 블록은 ${longDate(nextBlockStart(routine.block.startedAt, today))}에 시작합니다.` : ''} 근거: {sourceById('williams2017').label}, {sourceById('moesgaard2022').label}
+      </p>
     </Card>
   );
 }
@@ -440,6 +487,7 @@ export default function Routine() {
             </Card>
           )}
           <GoalPicker profile={profile} analysis={analysis} hasRoutine />
+          <BlockCard routine={routine} goal={goal} level={profile.level} onChange={update} />
         </div>
         <div className="stack">
           {ev && <VolumeCard ev={ev} />}

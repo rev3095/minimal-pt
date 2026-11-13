@@ -41,6 +41,8 @@ const routine = z.object({
   ),
   cardio: z.object({ sessions: num, minutes: num }),
   startedAt: z.string(),
+  perWeek: num.optional(),
+  block: z.object({ startedAt: z.string() }).optional(),
 });
 
 const log = z.object({
@@ -49,6 +51,7 @@ const log = z.object({
   dayName: z.string(),
   exercises: z.array(z.object({ exerciseId: z.string(), sets: z.array(z.object({ weight: num, reps: num })) })),
   deload: z.boolean().optional(),
+  blockWeek: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
 });
 
 const userData = z.object({

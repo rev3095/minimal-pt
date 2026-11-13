@@ -2,6 +2,7 @@ export type Sex = 'male' | 'female';
 export type Level = 'beginner' | 'intermediate' | 'advanced';
 export type Goal = 'cut' | 'recomp' | 'bulk' | 'maintain' | 'strength';
 export type Equipment = 'gym' | 'home';
+export type BlockWeek = 1 | 2 | 3 | 4;
 
 export type Muscle =
   | 'chest'
@@ -94,6 +95,8 @@ export interface Routine {
    */
   perWeek?: number;
   startedAt: string;
+  /** 블록 주기화(4주: 축적·강화·고강도·디로드)를 켠 날. 없으면 꺼짐 (periodization.ts) */
+  block?: { startedAt: string };
 }
 
 export interface LoggedSet {
@@ -113,6 +116,8 @@ export interface WorkoutLog {
   exercises: LoggedExercise[];
   /** 디로드(가볍게 쉬어 가는 주)로 한 운동. 디로드 간격 계산에 쓴다 */
   deload?: boolean;
+  /** 블록 주기화 주차(1–4). 2–4주차는 증량 판단에서 뺀다 */
+  blockWeek?: BlockWeek;
 }
 
 /** 진행 중인 운동. 새로고침해도 남도록 저장한다. 입력 중인 값은 문자열로 둔다. */
@@ -120,6 +125,7 @@ export interface WorkoutDraft {
   date: string;
   dayName: string;
   deload?: boolean;
+  blockWeek?: BlockWeek;
   exercises: {
     exerciseId: string;
     target: string;

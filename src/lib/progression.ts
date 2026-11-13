@@ -6,6 +6,7 @@
 // - 범위 안이면 같은 무게로 횟수를 늘린다.
 // - 대부분의 세트가 하한에 못 미치면 무게를 유지하고, 두 번 연속이면 약 10% 낮춘다.
 import { exerciseById } from './exercises';
+import { isBaseLog } from './periodization';
 import type { LoggedSet, WorkoutLog } from './types';
 
 export type ProgressionKind = 'first' | 'increase' | 'hold' | 'reduce';
@@ -34,10 +35,10 @@ export function nextWeight(current: number, step: number): number {
   return Math.round((current + inc) * 10) / 10;
 }
 
-/** 같은 종목의 최근 기록 n개 (최신순). 디로드 기록은 일부러 여유를 둔 세트라 증량·감량 판단에서 뺀다. */
+/** 같은 종목의 최근 기록 n개 (최신순). 디로드·블록 2–4주차 기록은 일부러 바꾼 주라 증량·감량 판단에서 뺀다. */
 export function recentSetsOf(logs: WorkoutLog[], exerciseId: string, n = 2): LoggedSet[][] {
   const out: LoggedSet[][] = [];
-  const sorted = logs.filter((l) => !l.deload).sort((a, b) => b.date.localeCompare(a.date));
+  const sorted = logs.filter(isBaseLog).sort((a, b) => b.date.localeCompare(a.date));
   for (const log of sorted) {
     const ex = log.exercises.find((x) => x.exerciseId === exerciseId);
     if (ex && ex.sets.length) out.push(ex.sets);
