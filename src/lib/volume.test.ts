@@ -47,6 +47,8 @@ describe('해외 공개 루틴', () => {
     expect(ARCHIVE_PROGRAMS.some((p) => p.id === 'liftmor_hirit')).toBe(false);
     for (const p of ARCHIVE_PROGRAMS) {
       expect(p.sourceUrl, p.id).toMatch(/^https:\/\//);
+      // 카드 설명은 리서치 메모가 아니라 대표 종목과 주당 횟수
+      expect(p.summary, p.id).toMatch(/중심, .*(분할|돌려 가며|주 \d회)\.$/);
       for (const d of p.days) for (const [id] of d.rows) {
         expect(exerciseById(id), `${p.id}:${id}`).toBeDefined();
         expect(guideOf(id), `${p.id}:${id} guide`).toBeDefined();

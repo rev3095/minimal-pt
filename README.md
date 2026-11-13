@@ -46,6 +46,7 @@ npm run app:assets    # 앱 아이콘·스플래시 다시 만들기 (scripts/ma
 ```
 
 - 안드로이드는 JDK 21과 Android SDK가 필요합니다. `android/local.properties`(git 제외)에 `sdk.dir`을 적습니다.
+- 에뮬레이터가 그래픽 오류로 꺼지면(종료 코드 139) `emulator -avd <이름> -gpu swiftshader_indirect`로 소프트웨어 그래픽을 쓰세요.
 - 에뮬레이터는 RAM 4GB 이상을 권합니다. 2GB에서는 메모리 부족으로 앱이 바로 종료됩니다. PC에 adb가 여러 버전 있으면 연결이 offline으로 멈출 수 있으니 Android SDK의 adb 하나만 쓰세요.
 - iOS 빌드와 실행은 macOS의 Xcode에서만 됩니다. 프로젝트 파일(`ios/`)은 이 저장소에 있습니다.
 - 웹과 앱이 다른 점은 `src/lib/platform.ts` 한 곳에서 가릅니다: 앱에서는 서비스 워커와 구글 웹 로그인을 끄고, 사진 판독은 `VITE_API_BASE` 서버 주소가 있을 때만 씁니다.
