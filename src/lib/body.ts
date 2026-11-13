@@ -40,6 +40,8 @@ export interface BodyAnalysis {
   bmr: number;
   tdee: number;
   targetKcal: number;
+  /** 만 19세 미만(성장기) */
+  youth: boolean;
   proteinG: number;
 }
 
@@ -53,6 +55,9 @@ export const NORMAL_RANGE = {
 /** 체지방률 정상 범위 % */
 export const PBF_RANGE: Record<Sex, [number, number]> = { male: [10, 20], female: [18, 28] };
 const PBF_TARGET: Record<Sex, number> = { male: 15, female: 23 };
+
+/** 만 19세 미만: 성장기 안내·열량 제한 해제·보충제 비권장 */
+export const isYouth = (age: number) => age < 19;
 
 export function ageOf(profile: Profile, on?: string): number {
   const year = on ? parseDate(on).getFullYear() : new Date().getFullYear();
@@ -142,6 +147,13 @@ export function analyze(profile: Profile, rec: InBodyRecord): BodyAnalysis {
 
   const goal = profile.goalOverride ?? suggestedGoal;
 
+  // 만 19세 미만: 성장기라 성인 체지방 기준으로 판정이 정확하지 않고, 열량을 줄이는 다이어트는 비만·섭식장애 위험을
+  // 함께 키울 수 있어(aap2016) 목표 열량을 유지 열량 아래로 내리지 않는다.
+  const youth = isYouth(ageOf(profile, rec.date));
+  if (youth) {
+    reasons.push('성장기(만 19세 미만)라 체지방 판정은 성인 기준의 참고치이고, 열량을 줄이는 대신 유지 열량을 먹으며 활동량으로 조절합니다.');
+  }
+
   // 표준 체지방률에 맞추려면 덜어낼 지방(제지방량은 유지된다고 가정), 표준 골격근량까지 부족한 근육
   const targetPbf = PBF_TARGET[profile.sex] / 100;
   const targetFat = (ffm * targetPbf) / (1 - targetPbf);
@@ -172,7 +184,8 @@ export function analyze(profile: Profile, rec: InBodyRecord): BodyAnalysis {
     control: { fat: fatControl, muscle: muscleControl },
     bmr,
     tdee,
-    targetKcal: Math.round((tdee * kcalFactor[goal]) / 10) * 10,
+    targetKcal: Math.round((tdee * (youth ? Math.max(1, kcalFactor[goal]) : kcalFactor[goal])) / 10) * 10,
+    youth,
     proteinG: Math.round((rec.weight * proteinPerKg[goal]) / 5) * 5,
   };
 }

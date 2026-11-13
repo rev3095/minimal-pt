@@ -413,6 +413,11 @@ export default function Routine() {
           )}
         </div>
         <GoalPicker profile={profile} analysis={analysis} hasRoutine={false} />
+        {analysis.youth && (
+          <div className="notice">
+            <b>만 19세 미만</b> 청소년은 지도자의 감독 아래 운동하고, 무게보다 자세를 먼저 익히세요. 최대 무게 도전은 지도자와 함께 합니다. 자세한 내용은 가이드 › 운동 원칙을 보세요.
+          </div>
+        )}
         <Segmented
           value={library}
           onChange={(v) => {

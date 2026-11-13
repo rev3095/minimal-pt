@@ -27,7 +27,13 @@ export type SourceId =
   | 'aasm2015'
   | 'kdg2021'
   | 'williams2017'
-  | 'moesgaard2022';
+  | 'moesgaard2022'
+  | 'nsca_youth2009'
+  | 'mcnulty2020'
+  | 'acog2020'
+  | 'aap2016'
+  | 'roberts2020'
+  | 'watson2018';
 
 export type SourceArea = 'training' | 'technique' | 'nutrition';
 
@@ -196,6 +202,53 @@ export const SOURCES: Source[] = [
       'Moesgaard L, et al. Effects of Periodization on Strength and Muscle Hypertrophy in Volume-Equated Resistance Training Programs: A Systematic Review and Meta-analysis. Sports Med. 2022;52(7):1647-1666.',
     url: 'https://doi.org/10.1007/s40279-021-01636-1',
     usedFor: '같은 볼륨이면 주기화는 근력만 조금 더 늘리고(0.31) 근비대에는 차이 없음 → 블록은 근력 목적에 권장',
+  },
+  // ── 여성·청소년·임신 ──
+  {
+    id: 'roberts2020',
+    label: '근력 운동 성별 차이 메타분석',
+    citation: 'Roberts BM, Nuckols G, Krieger JW. Sex Differences in Resistance Training: A Systematic Review and Meta-Analysis. J Strength Cond Res. 2020;34(5):1448-1460.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/32218059/',
+    usedFor: '근육 증가율·하체 근력 증가율은 남녀 비슷, 상체 상대 근력 증가는 여성이 더 큼 → 성별로 볼륨을 바꾸지 않음',
+  },
+  {
+    id: 'mcnulty2020',
+    label: '생리 주기와 운동 수행 메타분석',
+    citation:
+      'McNulty KL, et al. The Effects of Menstrual Cycle Phase on Exercise Performance in Eumenorrheic Women: A Systematic Review and Meta-Analysis. Sports Med. 2020;50(10):1813-1827.',
+    url: 'https://doi.org/10.1007/s40279-020-01319-3',
+    usedFor: '주기에 따른 수행 차이는 미미(초기 난포기에 아주 조금 낮을 수 있음), 근거 질 낮음 → 주기별 처방 대신 개인 반응에 맞춤',
+  },
+  {
+    id: 'acog2020',
+    label: '임신·출산 후 운동(ACOG)',
+    citation: 'American College of Obstetricians and Gynecologists. Physical Activity and Exercise During Pregnancy and the Postpartum Period. ACOG Committee Opinion No. 804. Obstet Gynecol. 2020.',
+    url: 'https://read.qxmd.com/read/32217980/physical-activity-and-exercise-during-pregnancy-and-the-postpartum-period-acog-committee-opinion-number-804',
+    usedFor: '합병증이 없으면 임신 중 운동은 안전하고 권장, 시작 전 진료 권장, 운동하던 사람은 대체로 이어 갈 수 있음',
+  },
+  {
+    id: 'watson2018',
+    label: '폐경 후 고강도 근력 운동 RCT(LIFTMOR)',
+    citation:
+      'Watson SL, et al. High-Intensity Resistance and Impact Training Improves Bone Mineral Density and Physical Function in Postmenopausal Women With Osteopenia and Osteoporosis: The LIFTMOR Randomized Controlled Trial. J Bone Miner Res. 2018.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/28975661/',
+    usedFor: '전문가 감독 하 고강도 근력·충격 운동이 골밀도와 기능을 개선 → 감독이 필요한 정보로만 안내',
+  },
+  {
+    id: 'nsca_youth2009',
+    label: 'NSCA 청소년 저항운동 성명',
+    citation:
+      'Faigenbaum AD, et al. Youth Resistance Training: Updated Position Statement Paper From the National Strength and Conditioning Association. J Strength Cond Res. 2009;23(5 Suppl):S60-S79.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/19620931/',
+    usedFor: '적절히 설계하고 감독하면 청소년 근력 운동은 비교적 안전하고 이로움 → 지도자 감독, 자세 우선 안내',
+  },
+  {
+    id: 'aap2016',
+    area: 'nutrition',
+    label: '청소년 비만·섭식장애 예방(AAP)',
+    citation: 'Golden NH, Schneider M, Wood C; AAP Committee on Nutrition, et al. Preventing Obesity and Eating Disorders in Adolescents. Pediatrics. 2016.',
+    url: 'https://doi.org/10.1542/peds.2016-1649',
+    usedFor: '청소년의 다이어트는 비만·섭식장애 위험을 모두 키울 수 있음 → 열량 제한 대신 활동·가족 식사',
   },
   // ── 식단: 감량·증량 속도, 보충제, 생활 습관 ──
   {

@@ -274,11 +274,21 @@ export interface Supplement {
   name: string;
   dose: string;
   note: string;
-  source: 'issn_creatine' | 'issn_caffeine' | 'issn2017';
+  source: 'issn_creatine' | 'issn_caffeine' | 'issn2017' | 'aap2016';
 }
 
-/** 근거가 충분한 보충제만. 나머지(BCAA 등)는 단백질을 충분히 먹으면 의미가 작아 넣지 않았다 */
-export function supplements(weightKg: number): Supplement[] {
+/** 근거가 충분한 보충제만. 나머지(BCAA 등)는 단백질을 충분히 먹으면 의미가 작아 넣지 않았다. 청소년에게는 권하지 않는다 */
+export function supplements(weightKg: number, youth = false): Supplement[] {
+  if (youth) {
+    return [
+      {
+        name: '보충제(크레아틴·카페인·단백질 파우더)',
+        dose: '권하지 않음',
+        note: '성장기에는 보충제 대신 끼니로 열량과 단백질을 채웁니다. 카페인은 식약처의 어린이·청소년 권고량(체중 1kg당 하루 2.5mg 이하)을 넘기지 말고, 에너지 음료는 피하세요.',
+        source: 'aap2016',
+      },
+    ];
+  }
   const lo = Math.round((weightKg * 3) / 10) * 10;
   const hi = Math.min(400, Math.round((weightKg * 6) / 10) * 10);
   return [
@@ -311,6 +321,10 @@ export const LIFESTYLE_TIPS: { title: string; body: string }[] = [
   { title: '아침 거르지 않기', body: '아침을 먹으면 하루 단백질을 끼니마다 고르게 나누기 쉽습니다.' },
   { title: '술은 절제', body: '술은 열량이 높고 회복을 방해합니다. 감량 중에는 특히 줄이세요.' },
 ];
+
+/** 만 19세 미만 식단 안내(aap2016): 체중·다이어트보다 규칙적인 식사와 활동 */
+export const YOUTH_DIET_NOTE =
+  '성장기(만 19세 미만)에는 열량을 줄이는 다이어트를 권하지 않습니다. 다이어트는 비만과 섭식장애 위험을 함께 키울 수 있어서, 목표 열량을 유지 열량으로 두고 규칙적인 세 끼·가족과의 식사·활동량으로 체성분을 바꿉니다. 체중 숫자보다 꾸준한 운동 기록을 보세요.';
 
 export const DIET_TIPS: { title: string; body: string }[] = [
   { title: '단백질은 끼니마다 나눠서', body: '하루 양을 3–4끼에 나눠 끼니마다 20–40g씩 먹으면 근육 합성에 유리합니다. 운동 전후 몇 시간 안에 한 끼를 두세요.' },

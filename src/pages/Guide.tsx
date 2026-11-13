@@ -4,7 +4,7 @@ import { Card, Empty, Segmented, Stat } from '../components/ui';
 import { useDerived } from '../lib/derived';
 import { EXERCISES } from '../lib/exercises';
 import { GOAL_LABEL, MUSCLES, MUSCLE_LABEL } from '../lib/format';
-import { DIET_TIPS, LIFESTYLE_TIPS, PLAN_COUNT, dayPlan, macroSplit, paceCheck, portionText, proteinPerMeal, supplements, weightPace } from '../lib/nutrition';
+import { DIET_TIPS, LIFESTYLE_TIPS, YOUTH_DIET_NOTE, PLAN_COUNT, dayPlan, macroSplit, paceCheck, portionText, proteinPerMeal, supplements, weightPace } from '../lib/nutrition';
 import { PRINCIPLES } from '../lib/principles';
 import { sourceById, sourcesIn, type SourceArea, type SourceId } from '../lib/sources';
 import type { Muscle } from '../lib/types';
@@ -76,12 +76,18 @@ function Diet() {
                 단백질은 체중 1kg당 {Math.round((analysis.proteinG / latest.weight) * 10) / 10}g입니다. 끼니마다 {pLo}–{pHi}g씩 3–4번에 나눠 드세요.
               </li>
               <li>지방은 열량의 25%(권장 15–30%), 나머지는 탄수화물로 채웁니다.</li>
-              <li>{weightPace(goal, latest.weight)}</li>
+              {!analysis.youth && <li>{weightPace(goal, latest.weight)}</li>}
             </ul>
-            <div className="verdict small" style={{ marginTop: 10 }}>
-              <span className={`dot ${pace.verdict === 'ok' ? 'good' : 'warn'}`} aria-hidden />
-              <span>{pace.message}</span>
-            </div>
+            {analysis.youth ? (
+              <div className="notice" style={{ marginTop: 10 }}>
+                {YOUTH_DIET_NOTE}
+              </div>
+            ) : (
+              <div className="verdict small" style={{ marginTop: 10 }}>
+                <span className={`dot ${pace.verdict === 'ok' ? 'good' : 'warn'}`} aria-hidden />
+                <span>{pace.message}</span>
+              </div>
+            )}
           </Card>
           <Card title="식단 원칙">
             <ul className="list">
@@ -127,9 +133,9 @@ function Diet() {
         </Card>
       </div>
       <div className="cols">
-        <Card title="보충제" sub="근거가 충분한 것만 골랐습니다. 먹지 않아도 식단과 운동만으로 충분합니다">
+        <Card title="보충제" sub={analysis.youth ? '성장기에는 끼니가 먼저입니다' : '근거가 충분한 것만 골랐습니다. 먹지 않아도 식단과 운동만으로 충분합니다'}>
           <ul className="list">
-            {supplements(latest.weight).map((x) => (
+            {supplements(latest.weight, analysis.youth).map((x) => (
               <li key={x.name}>
                 <div className="row between" style={{ alignItems: 'baseline', gap: 8 }}>
                   <b>{x.name}</b>
@@ -139,7 +145,7 @@ function Diet() {
               </li>
             ))}
           </ul>
-          <Refs ids={['issn_creatine', 'issn_caffeine', 'issn2017']} />
+          <Refs ids={analysis.youth ? ['aap2016'] : ['issn_creatine', 'issn_caffeine', 'issn2017']} />
         </Card>
         <Card title="생활 습관" sub="회복과 체중 관리의 기본">
           <ul className="list">
