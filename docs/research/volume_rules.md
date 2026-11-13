@@ -10,7 +10,9 @@
 - **[방향]** 문헌의 방향을 따르되 수치 폭은 앱이 정함
 - **[관행]** 업계 실무 관행, 동료심사 근거 없음
 
-세트 세는 법은 앱과 같습니다(주동근 1, 협응근 0.5, 하루 2세트 이상이면 그날 자극 1회). 워밍업 세트는 세지 않습니다.
+세트 세는 법은 앱과 같습니다(주동근 1, 협응근 0.5, 하루 2세트 이상이면 그날 자극 1회). 워밍업 세트는 세지 않습니다. 협응근 0.5 계산은 Pelland 2026에서 결과를 가장 잘 설명한 방식입니다 **[문헌]**.
+
+퍼센트 램프 프로그램(5/3/1, nSuns)은 1RM의 약 60% 미만 세트를 0.5세트로 세길 권합니다 **[관행]**. 그대로 세면 유효 볼륨이 실제보다 크게 나옵니다.
 
 ## 1. 목적 매핑
 
@@ -28,8 +30,8 @@
 
 | 목적 | beginner | intermediate | advanced | 등급 |
 | --- | --- | --- | --- | --- |
-| strength | 6–10 | 8–14 | 10–16 | [방향] Pelland 2026, Schoenfeld 2019 |
-| hypertrophy | 8–12 | 10–16 | 12–20 | [문헌] Schoenfeld 2017, Baz-Valle 2022 / 경력별 분할은 [방향] |
+| strength | 6–10 | 8–14 | 10–16 | [방향] Pelland 2026(종목당 근력은 주 4세트 넘으면 정체, 숙련자는 3–9세트 필요), Schoenfeld 2019 |
+| hypertrophy | 8–12 | 10–16 | 12–20 | [문헌] Schoenfeld 2017, Baz-Valle 2022, Pelland 2026 효율 구간(5–10 높음, 11–18 중간, 19–29 낮음) / 경력별 분할은 [방향] |
 | fatloss | 6–10 | 8–14 | 10–16 | [방향] Murphy 2022 |
 | health | 4–8 | 6–10 | 6–10 | [문헌] ACSM 2026·WHO 2020 하한 / 상한은 [방향] |
 
@@ -66,7 +68,7 @@
 | --- | --- | --- | --- |
 | R1 | `sex = female` | 볼륨·반복·RIR 조정 없음 | [문헌] Roberts 2020 |
 | R2 | 50 ≤ age < 65 | `hi -= 2`, 복합 RIR 하한 2, 복합 반복 하한 8(근력 목적은 5) | [방향] NSCA 2019, Borde 2015 |
-| R3 | age ≥ 65 | `lo = 기준 lo`(낮추지 않음), `hi -= 4`, 시작은 `lo`, RIR 2–4, 반복 8–15, 세션당 1–2종목은 "빠르게 들어올리기" 표시, 균형 운동 1개 추가 | [방향] NSCA 2019, Bickel 2011, Growing Stronger |
+| R3 | age ≥ 65 | `lo = 기준 lo`(낮추지 않음), `hi -= 4`, 시작은 `lo`, 종목당 2–3세트, RIR 2–4, 복합 7–12회(strength 목적은 7–9회), 고립 10–15회. 빈도: strength 주 2회 이상, 그 외 주 3회 권장. 세션당 1–2종목은 "빠르게 들어올리기" 표시, 균형 운동 1개 추가 | 세트·반복·빈도는 [문헌] Borde 2015 / 상한 조정은 [방향] NSCA 2019, Bickel 2011 |
 | R4 | `fatLevel ∈ {over, obese}` 그리고 목적 미지정 | 목적을 fatloss로 제안(기존 body.ts 로직과 같음). 볼륨은 fatloss 기준표 | [문헌] Villareal 2017, Willis 2012 |
 | R5 | `goal = recomp` 또는 (`muscleLevel = low` 그리고 `fatLevel ∈ {over, obese}`) | hypertrophy 기준표 사용, `hi = lo + 2`(하단 고정), 유산소 150분 이상 | [방향] Murphy 2022 |
 | R6 | `muscleLevel = low` 그리고 `fatLevel ∈ {low, normal}` | hypertrophy 기준표, 경력 범위 그대로(늘리지 않음) | [문헌] Schoenfeld 2017 / "늘리지 않음"은 [방향] |
@@ -92,7 +94,7 @@
 | 남, 28세, 중급, bulk, 체지방 정상, 근육 정상 | 기준표 | 10–16 / 복합 6–12·고립 10–20 / 1–3 |
 | 여, 34세, 초보, recomp, 체지방 과다, 근육 부족 | R1, R5 | 8–10 / 6–12·10–20 / 1–3, 유산소 150분+ |
 | 남, 57세, 중급, maintain | R2 | 6–8 / 복합 8–15 / 2–4 |
-| 여, 68세, 초보, maintain | R1, R3, R9(경력 없으면 미적용) | 4–4 → 하한 보정 4–6 / 8–15 / 2–4, 균형 운동 |
+| 여, 68세, 초보, maintain | R1, R3, R9(경력 없으면 미적용) | 4–4 → 하한 보정 4–6 / 복합 7–12·고립 10–15 / 2–4, 주 3회, 균형 운동 |
 | 남, 42세, 상급, cut, 비만 | R4, R8 | 10–16 / 6–12·10–20 / 1–3, 머신 위주 |
 
 (68세 예시: 기준 4–8 → R3 `hi -= 4` → 4–4 → `hi ≥ lo + 2` 보정으로 4–6.)
@@ -141,13 +143,14 @@
   "clamp": { "minLo": 2, "minSpan": 2, "maxHi": 20, "maxHiAdvancedOptIn": 22, "maxSetsPerSession": 24 },
   "adjust": {
     "age50to64": { "hiDelta": -2, "compoundRirMin": 2, "compoundRepsMin": 8, "compoundRepsMinStrength": 5 },
-    "age65plus": { "hiDelta": -4, "keepLo": true, "rir": [2, 4], "reps": [8, 15], "addBalance": true, "markPowerSets": true },
+    "age65plus": { "hiDelta": -4, "keepLo": true, "setsPerExercise": [2, 3], "rir": [2, 4], "compoundReps": [7, 12], "compoundRepsStrength": [7, 9], "isolationReps": [10, 15], "minFreq": { "strength": 2, "default": 3 }, "addBalance": true, "markPowerSets": true },
     "recomp": { "useGoal": "hypertrophy", "hiEqualsLoPlus": 2, "cardioMinMinutes": 150 },
     "muscleLowFatNormal": { "useGoal": "hypertrophy", "noIncrease": true },
     "muscleHighExperienced": { "minYears": 2, "promoteTo": "advanced" },
     "obeseExerciseFilter": { "prefer": ["machine", "goblet_squat", "dumbbell"], "exclude": ["jump_chinup", "power_clean"] },
     "returnAfterWeeks": { "weeks": 12, "hiFactor": [0.5, 0.7], "rirDelta": 1, "durationWeeks": 2 }
   },
+  "counting": { "synergistFactor": 0.5, "minSetsPerDayForFrequency": 2, "lightRampSetFactor": 0.5, "lightRampThresholdPct1RM": 60 },
   "deload": { "everyWeeks": [4, 8], "default": 6, "setFactor": 0.5, "rirDelta": 2, "maxLoadDropPct": 10 },
   "cardioMinutesPerWeek": { "default": [150, 300], "fatlossMin": 200 }
 }

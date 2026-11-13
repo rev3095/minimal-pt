@@ -41,6 +41,8 @@ export interface VolumePlan {
   /** 실제 적용한 경력(근육 발달이면 한 단계 올릴 수 있음) */
   level: Level;
   targets: Record<Muscle, [number, number]>;
+  /** 보완 종목에 쓸 반복 범위(목적·나이 반영) */
+  prescription: { compound: [number, number]; isolation: [number, number] };
   /** 화면에 보여 줄 적용 규칙 설명 */
   notes: string[];
 }
@@ -70,7 +72,7 @@ export function volumePlan(input: VolumeInput): VolumePlan {
   // R2·R3: 나이. 하한은 유지하고 상한만 낮춘다(회복을 고려)
   if (age >= 65) {
     hi -= 4;
-    notes.push('65세 이상이라 상한을 4세트 낮췄습니다. 하한부터 시작해 천천히 늘리세요.');
+    notes.push('65세 이상이라 상한을 4세트 낮췄습니다. 하한부터 시작해 천천히 늘리고, 복합 종목은 7–12회로 합니다.');
   } else if (age >= 50) {
     hi -= 2;
     notes.push('50대 이상이라 회복을 고려해 상한을 2세트 낮췄습니다.');
@@ -84,7 +86,9 @@ export function volumePlan(input: VolumeInput): VolumePlan {
   const smallLo = Math.max(2, Math.round(lo * 0.5));
   const smallHi = Math.max(smallLo + 2, Math.round(hi * 0.67));
   const targets = Object.fromEntries(MUSCLES.map((m) => [m, isMajor(m) ? [lo, hi] : [smallLo, smallHi]])) as Record<Muscle, [number, number]>;
-  return { purpose, level, targets, notes };
+  // R3: 65세 이상 반복 범위(Borde 2015 메타분석): 복합 7–12회(근력 목적 7–9회), 고립 10–15회
+  const prescription = age >= 65 ? { compound: (purpose === 'strength' ? [7, 9] : [7, 12]) as [number, number], isolation: [10, 15] as [number, number] } : PRESCRIPTION[purpose];
+  return { purpose, level, targets, prescription, notes };
 }
 
 /** 목적별 반복 범위(복합·고립)와 세트 강도. 보완 종목의 반복 범위를 정할 때 쓴다 */

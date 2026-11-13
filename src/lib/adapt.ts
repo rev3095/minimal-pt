@@ -9,7 +9,7 @@ import { kindOf } from './effort';
 import { MUSCLE_LABEL, MUSCLES } from './format';
 import type { Program } from './programs';
 import type { Muscle } from './types';
-import { PRESCRIPTION, isMajor, type VolumePlan } from './volume';
+import { isMajor, type VolumePlan } from './volume';
 
 type Row = [string, number, number, number];
 type Day = { name: string; rows: Row[] };
@@ -61,7 +61,7 @@ export function adaptProgram(program: Pick<Program, 'days' | 'daysPerWeek'>, pla
   const days: Day[] = program.days.map((d) => ({ name: d.name, rows: d.rows.map((r) => [...r] as Row) }));
   const perWeek = program.daysPerWeek;
   const weight = perWeek / days.length;
-  const presc = PRESCRIPTION[plan.purpose];
+  const presc = plan.prescription;
   const addedBy: Partial<Record<Muscle, Map<string, number>>> = {};
   let added = 0;
   let removed = 0;
@@ -136,6 +136,18 @@ export function adaptProgram(program: Pick<Program, 'days' | 'daysPerWeek'>, pla
     }
   }
 
+  // 4) 세션 길이: 하루가 24세트를 넘으면 그날 고립 종목 세트를 많은 것부터 하나씩 줄인다(최소 1세트)
+  let trimmedForLength = 0;
+  for (const d of days) {
+    for (let guard = 0; guard < 40 && daySets(d) > MAX_SESSION_SETS; guard++) {
+      const r = d.rows.filter((x) => kindOf(exerciseById(x[0])) === 'isolation' && x[1] > 1).sort((a, b) => b[1] - a[1])[0];
+      if (!r) break;
+      r[1] -= 1;
+      trimmedForLength += weight;
+      removed += weight;
+    }
+  }
+
   const changes: string[] = [];
   for (const m of MUSCLES) {
     const map = addedBy[m];
@@ -143,7 +155,8 @@ export function adaptProgram(program: Pick<Program, 'days' | 'daysPerWeek'>, pla
     const parts = [...map].map(([id, n]) => `${exerciseName(id)} ${n}세트`);
     changes.push(`${MUSCLE_LABEL[m]}: ${parts.join(', ')} 추가`);
   }
-  if (removed > 0) changes.push(`넘치는 부위의 고립 종목을 주 ${Math.round(removed)}세트 줄임`);
+  if (removed - trimmedForLength > 0) changes.push(`넘치는 부위의 고립 종목을 주 ${Math.round(removed - trimmedForLength)}세트 줄임`);
+  if (trimmedForLength > 0) changes.push(`한 세션이 ${MAX_SESSION_SETS}세트를 넘지 않도록 고립 종목을 주 ${Math.round(trimmedForLength)}세트 줄임`);
   if (noRoom.length) changes.push(`${noRoom.map((m) => MUSCLE_LABEL[m]).join(', ')}: 세션이 이미 ${MAX_SESSION_SETS}세트에 가까워 주 2회로 맞추지 못함`);
   return { days, changes, added: Math.round(added), removed: Math.round(removed) };
 }

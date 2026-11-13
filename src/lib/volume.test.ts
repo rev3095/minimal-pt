@@ -34,6 +34,12 @@ describe('볼륨 추천 (docs/research/volume_rules.md)', () => {
     expect(p.targets.biceps).toEqual([6, 13]);
   });
 
+  it('65세 이상은 복합 종목 7–12회(근력 목적 7–9회)로 처방한다', () => {
+    expect(volumePlan({ level: 'beginner', goal: 'maintain', age: 70 }).prescription.compound).toEqual([7, 12]);
+    expect(volumePlan({ level: 'beginner', goal: 'strength', age: 70 }).prescription.compound).toEqual([7, 9]);
+    expect(volumePlan({ level: 'beginner', goal: 'bulk', age: 30 }).prescription.compound).toEqual([6, 12]);
+  });
+
   it('근력 목적은 근비대보다 적은 볼륨으로 충분하다', () => {
     const s = volumePlan({ level: 'beginner', goal: 'strength', age: 25 }).targets.chest;
     const h = volumePlan({ level: 'beginner', goal: 'bulk', age: 25 }).targets.chest;

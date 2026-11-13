@@ -50,12 +50,16 @@ export const EXERCISES: Exercise[] = [
   e('back_ext', '백 익스텐션', 'glutes', ['hamstrings'], 'legs'),
   e('step_up', '스텝업', 'quads', ['glutes', 'hamstrings'], 'legs', true),
   e('chair_stand', '의자 앉았다 일어서기', 'quads', ['glutes'], 'legs', true, { bodyweight: true }),
+  e('side_hip_raise', '옆으로 다리 들기', 'glutes', [], 'legs', true),
+  e('ankle_knee_ext', '앉아서 무릎 펴기(발목 중량)', 'quads', [], 'legs', true),
+  e('standing_knee_curl', '서서 무릎 굽히기(발목 중량)', 'hamstrings', [], 'legs', true),
   // 가슴
   e('bench', '벤치프레스', 'chest', ['triceps', 'shoulders'], 'push', false, { lift: 'bench' }),
   e('incline_db', '인클라인 덤벨 프레스', 'chest', ['shoulders', 'triceps'], 'push'),
   e('db_press', '덤벨 프레스', 'chest', ['triceps', 'shoulders'], 'push', true),
   e('chest_press', '체스트 프레스 머신', 'chest', ['triceps'], 'push'),
   e('pushup', '푸시업', 'chest', ['triceps', 'shoulders'], 'push', true, { bodyweight: true }),
+  e('wall_pushup', '벽 푸시업', 'chest', ['triceps', 'shoulders'], 'push', true, { bodyweight: true }),
   e('fly', '케이블 플라이', 'chest', [], 'push'),
   e('incline_bench', '인클라인 바벨 벤치프레스', 'chest', ['shoulders', 'triceps'], 'push'),
   // 어깨
@@ -84,6 +88,8 @@ export const EXERCISES: Exercise[] = [
   e('plank', '플랭크', 'core', [], 'core', true, { bodyweight: true, timed: true }),
   e('hanging_raise', '행잉 레그 레이즈', 'core', [], 'core', false, { bodyweight: true }),
   e('crunch', '크런치', 'core', [], 'core', true, { bodyweight: true }),
+  e('pelvic_tilt', '골반 기울이기', 'core', ['glutes'], 'core', true, { bodyweight: true }),
+  e('bird_dog', '엎드려 팔다리 들기', 'core', ['glutes'], 'core', true, { bodyweight: true }),
 ];
 
 const BY_ID = new Map(EXERCISES.map((x) => [x.id, x]));
