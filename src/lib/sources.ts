@@ -33,7 +33,8 @@ export type SourceId =
   | 'acog2020'
   | 'aap2016'
   | 'roberts2020'
-  | 'watson2018';
+  | 'watson2018'
+  | 'knhanes2022';
 
 export type SourceArea = 'training' | 'technique' | 'nutrition';
 
@@ -210,6 +211,14 @@ export const SOURCES: Source[] = [
     citation: 'Roberts BM, Nuckols G, Krieger JW. Sex Differences in Resistance Training: A Systematic Review and Meta-Analysis. J Strength Cond Res. 2020;34(5):1448-1460.',
     url: 'https://pubmed.ncbi.nlm.nih.gov/32218059/',
     usedFor: '근육 증가율·하체 근력 증가율은 남녀 비슷, 상체 상대 근력 증가는 여성이 더 큼 → 성별로 볼륨을 바꾸지 않음',
+  },
+  {
+    id: 'knhanes2022',
+    area: 'nutrition',
+    label: '국민건강영양조사 2022 체성분(DXA)',
+    citation: 'Hong YH, Kim H, Kim JH, et al. Percentage Body Fat Corresponding to Korean BMI Classification for Obesity in a Nationally Representative Population. Nutrients. 2026;18(12):1935. (KNHANES 2022·2023 DXA)',
+    url: 'https://doi.org/10.3390/nu18121935',
+    usedFor: '비교 화면의 연령대·성별 체지방률·BMI 평균과 표준편차(19세 이상). 골격근 비율은 이 체지방률에서 환산',
   },
   {
     id: 'mcnulty2020',

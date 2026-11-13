@@ -114,7 +114,7 @@ src/
     sources.ts        근거 문헌
     platform.ts       웹/앱 차이 (Capacitor)
     evaluate.ts       운동 평가
-    cohort.ts         연령대·성별 기준치(추정치)
+    cohort.ts         연령대·성별 기준치(국민건강영양조사 + 추정치)
     training.ts, progress.ts, session.ts, exercises.ts, derived.ts, format.ts, types.ts, demo.ts
     logic.test.ts     vitest 단위 테스트
 public/               manifest, 서비스 워커, 아이콘
@@ -124,7 +124,7 @@ public/               manifest, 서비스 워커, 아이콘
 
 - **Claude 비전 판독(꺼 둠)은 dev/preview 서버에서만 동작합니다.** `dist/`를 정적 호스팅하면 `/api/inbody/read`가 없어 수동 입력만 됩니다. 배포하려면 `readInBodyImage()`를 서버리스 함수 등으로 옮겨야 합니다.
 - **사진 판독 API 호출은 실제 키로 검증된 기록이 없습니다.** `server-side-fallback-2026-07-01` 베타와 `fallbacks` 옵션이 현재 API에서 유효한지 확인이 필요합니다.
-- **비교 기준치는 실제 사용자 평균이 아닌 추정 참고치입니다**(`src/lib/cohort.ts`, 화면에 표시됨).
+- **비교 기준치 중 체지방률·BMI(19세 이상)만 공개 통계(국민건강영양조사 2022)입니다.** 골격근 비율은 그 체지방률에서 환산한 값이고, 10대·훈련량·근력은 추정 참고치입니다(`src/lib/cohort.ts`, 화면에 출처 표시).
 - **데이터는 기기 한 대의 localStorage에만 있습니다.** 기기 간 동기화가 없고, 브라우저 데이터를 지우면 사라집니다(설정에서 백업 내보내기·가져오기 가능).
 - **앱에서는 구글 로그인이 꺼집니다.** 구글 웹 로그인은 앱 웹뷰에서 막히므로, 앱용으로는 네이티브 로그인 플러그인이 필요합니다.
 - **기본 사진 판독(OCR)은 Claude 비전보다 덜 정확합니다.** 시험용 결과지 이미지에서 깨끗한 인쇄본은 12개 항목을 모두, 기울고 흐린 사진은 8–11개를 읽었고 읽은 값은 모두 맞았습니다. 실제 결과지 사진으로는 아직 검증하지 않았습니다. 못 읽은 값이 있으면 저장하지 않고 입력 칸만 채웁니다.

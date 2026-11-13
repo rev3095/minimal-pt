@@ -487,3 +487,25 @@ describe('기록·비교', () => {
     expect(ins.verdicts.length).toBeGreaterThan(1);
   });
 });
+
+describe('비교 기준치(국민건강영양조사 2022)', () => {
+  it('성인은 공개 통계, 10대와 훈련량은 추정치로 표시한다', () => {
+    const m = getCohort('male', 33);
+    expect(m.label).toBe('30대 남성');
+    expect(m.pbf).toEqual([24.8, 6.2]);
+    expect(m.bmi).toEqual([25.7, 4.1]);
+    expect(m.sources.body.isEstimate).toBe(false);
+    expect(m.sources.training.isEstimate).toBe(true);
+    const teen = getCohort('female', 16);
+    expect(teen.label).toBe('10대 여성');
+    expect(teen.sources.body.isEstimate).toBe(true);
+    expect(getCohort('female', 75).label).toBe('70대 이상 여성');
+    expect(getCohort('female', 75).pbf).toEqual([34.6, 6.1]);
+  });
+  it('골격근 비율은 체지방률에서 환산하며 여성·고령일수록 낮다', () => {
+    const m20 = getCohort('male', 25).smmRatio;
+    expect(m20[0]).toBeCloseTo(42.6, 1);
+    expect(getCohort('female', 25).smmRatio[0]).toBeLessThan(m20[0]);
+    expect(getCohort('male', 72).smmRatio[0]).toBeLessThan(m20[0]);
+  });
+});

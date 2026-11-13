@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { DistStrip } from '../components/charts';
 import { Card, Empty, Segmented, Stat } from '../components/ui';
-import { COHORT_SOURCE, topPercent, type Dist } from '../lib/cohort';
+import { topPercent, type CohortSource, type Dist } from '../lib/cohort';
 import { useDerived } from '../lib/derived';
 import { addDays, fmt, isoDate, longDate, round, signed } from '../lib/format';
 import { progressInsight } from '../lib/progress';
@@ -24,7 +24,21 @@ function StripRow({ label, mine, avg, value, dist, verdict }: { label: string; m
   );
 }
 
-const diffText = (diff: number, unit: string, digits = 1) => (Math.abs(diff) < 10 ** -digits / 2 ? '평균과 같습니다' : `평균보다 ${fmt(Math.abs(diff), digits)}${unit} ${diff > 0 ? '높습니다' : '낮습니다'}`);
+/** 카드 아래 출처 표기(같은 출처는 한 번만) */
+function SourceNote({ sources }: { sources: CohortSource[] }) {
+  const uniq = sources.filter((s, i) => sources.findIndex((x) => x.label === s.label) === i);
+  return (
+    <div className="tiny muted" style={{ marginTop: 10 }}>
+      {uniq.map((s) => (
+        <p key={s.label} style={{ margin: '4px 0 0' }}>
+          <b>출처 · {s.label}</b> — {s.note}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+const diffText =(diff: number, unit: string, digits = 1) => (Math.abs(diff) < 10 ** -digits / 2 ? '평균과 같습니다' : `평균보다 ${fmt(Math.abs(diff), digits)}${unit} ${diff > 0 ? '높습니다' : '낮습니다'}`);
 
 export default function Compare() {
   const { data, profile, latest, analysis, cohort } = useDerived();
@@ -74,11 +88,11 @@ export default function Compare() {
           <h1>비교</h1>
           <p>{cohort.label} 기준</p>
         </div>
-        {COHORT_SOURCE.isEstimate && <span className="chip">{COHORT_SOURCE.label}</span>}
+        <span className="chip">{cohort.sources.body.label}</span>
       </div>
 
       <div className="notice">
-        {COHORT_SOURCE.note}
+        체성분은 {cohort.sources.body.isEstimate ? '공개 통계가 없는 연령대라 추정 참고치와' : '국민건강영양조사(질병관리청) 실측 평균과'}, 훈련량·근력은 공개 통계가 없어 추정 참고치와 비교합니다. 각 카드 아래에 출처를 적었습니다.
         <div className="legend" style={{ marginTop: 8 }}>
           <span>
             <i className="key-you" /> 나
@@ -119,6 +133,7 @@ export default function Compare() {
             }
           />
           <StripRow label="BMI" mine={fmt(analysis.bmi)} avg={fmt(cohort.bmi[0])} value={analysis.bmi} dist={cohort.bmi} verdict={diffText(analysis.bmi - cohort.bmi[0], '')} />
+          <SourceNote sources={[cohort.sources.body, cohort.sources.smm]} />
         </Card>
 
         <Card title="훈련량" sub={basis}>
@@ -148,6 +163,7 @@ export default function Compare() {
           ) : (
             <p className="small dim">루틴을 정하거나 운동을 기록하면 훈련량을 비교할 수 있습니다.</p>
           )}
+          <SourceNote sources={[cohort.sources.training]} />
         </Card>
 
         <Card title="강도" sub="최근 12주 최고 추정 1RM ÷ 현재 체중">
@@ -176,6 +192,7 @@ export default function Compare() {
           <p className="tiny muted" style={{ marginTop: 8 }}>
             {STRENGTH_NOTE}
           </p>
+          <SourceNote sources={[cohort.sources.training]} />
         </Card>
 
         <Card title="훈련과 체성분 변화" sub={insight && from ? `${longDate(from.date)} → ${longDate(latest.date)} · ${insight.days}일` : undefined}>
