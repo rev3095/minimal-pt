@@ -509,3 +509,11 @@ describe('비교 기준치(국민건강영양조사 2022)', () => {
     expect(getCohort('male', 72).smmRatio[0]).toBeLessThan(m20[0]);
   });
 });
+
+describe('오프라인 미리 캐시 목록', () => {
+  it('빌드 결과물은 모두 넣고 sw.js·index.html·OCR 데이터는 뺀다', async () => {
+    const { precacheList } = await import('../../scripts/swPrecache');
+    const list = precacheList(['index.html', 'sw.js', 'assets/index-a.js', 'assets/index-a.js.map', 'assets/backup-b.js', 'icons/icon-192.png', 'ocr/kor.traineddata', 'manifest.webmanifest']);
+    expect(list).toEqual(['/', '/assets/backup-b.js', '/assets/index-a.js', '/icons/icon-192.png', '/manifest.webmanifest']);
+  });
+});

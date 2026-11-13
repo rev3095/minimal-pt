@@ -117,7 +117,7 @@ src/
     cohort.ts         연령대·성별 기준치(국민건강영양조사 + 추정치)
     training.ts, progress.ts, session.ts, exercises.ts, derived.ts, format.ts, types.ts, demo.ts
     logic.test.ts     vitest 단위 테스트
-public/               manifest, 서비스 워커, 아이콘
+public/               manifest, 서비스 워커(빌드 때 scripts/swPrecache.ts가 캐시 목록을 채움), 아이콘
 ```
 
 ## 알려진 문제와 한계
@@ -133,3 +133,9 @@ public/               manifest, 서비스 워커, 아이콘
 - 테스트: `src/lib/*.test.ts`(로직)와 `src/app.test.tsx`(화면 흐름, jsdom). 사진 판독 서버 미들웨어 테스트는 없습니다.
 - typescript-eslint가 아직 TypeScript 7을 지원하지 않아 린터는 oxlint를 씁니다.
 - `@capacitor/assets`(개발용)가 끌어오는 `uuid`에 npm audit 중간 등급 경고 4건이 있습니다. 앱 번들에는 들어가지 않습니다.
+
+## 접근성·오프라인
+
+- 글자와 배경의 명암비는 밝은·어두운 모드 모두 4.5:1 이상입니다(7개 화면 자동 점검). 입력칸 테두리는 3:1 이상입니다.
+- 화면을 옮기면 브라우저 탭 제목이 바뀌고 초점이 새 화면 제목으로 갑니다. Tab 키를 처음 누르면 "본문으로 건너뛰기"가 나옵니다.
+- 웹은 한 번 열면 빌드 결과물 전체가 기기에 저장되어, 이후 인터넷 없이도 열립니다. 새 버전을 배포하면 옛 캐시는 지워집니다.

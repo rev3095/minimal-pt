@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Icon, Logo } from './components/ui';
 import { useRoute, type Route } from './lib/router';
 import { useStore } from './lib/store';
@@ -21,10 +22,32 @@ const TABS: { route: Route; label: string; icon: 'home' | 'body' | 'routine' | '
 ];
 
 const PAGES: Record<Route, React.ComponentType> = { home: Home, inbody: InBody, routine: Routine, log: Log, guide: Guide, compare: Compare, settings: Settings };
+const TITLE: Record<Route, string> = { home: '홈', inbody: '인바디', routine: '루틴', log: '기록', guide: '가이드', compare: '비교', settings: '설정' };
+
+/**
+ * 화면이 바뀌면 브라우저 탭 제목을 바꾸고, 키보드·화면 낭독기 사용자를 위해 새 화면의 제목(h1)으로 초점을 옮긴다.
+ * 처음 열 때는 초점을 옮기지 않는다.
+ */
+function useRouteFocus(route: Route, ready: boolean) {
+  const first = useRef(true);
+  useEffect(() => {
+    document.title = ready ? `${TITLE[route]} · Minimal PT` : 'Minimal PT';
+    if (!ready) return;
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const h1 = document.querySelector<HTMLElement>('main h1');
+    if (!h1) return;
+    h1.setAttribute('tabindex', '-1');
+    h1.focus({ preventScroll: true });
+  }, [route, ready]);
+}
 
 export default function App() {
   const { account, data } = useStore();
   const route = useRoute();
+  useRouteFocus(route, !!account && !!data.profile);
 
   if (!account) return <Login />;
   if (!data.profile) return <Onboarding />;
@@ -34,6 +57,17 @@ export default function App() {
 
   return (
     <div className="shell">
+      <a
+        className="skip-link"
+        href="#main"
+        onClick={(e) => {
+          // 해시 라우팅과 겹치지 않게 주소는 바꾸지 않고 초점만 옮긴다
+          e.preventDefault();
+          document.getElementById('main')?.focus();
+        }}
+      >
+        본문으로 건너뛰기
+      </a>
       <header className="topbar">
         <a className="brand" href="#/home">
           <Logo className="brand-mark" />
@@ -59,7 +93,7 @@ export default function App() {
           설정
         </a>
       </nav>
-      <main className="main">
+      <main className="main" id="main" tabIndex={-1}>
         <Page />
       </main>
     </div>
