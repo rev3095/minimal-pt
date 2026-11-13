@@ -1,0 +1,136 @@
+// @vitest-environment jsdom
+// 화면 테스트: 사용자가 누르는 순서대로 핵심 흐름을 확인한다.
+// 처음 사용 → 프로필 → 인바디 입력 → 루틴 선택 → 운동 기록 저장, 그리고 샘플 데이터로 주요 화면이 열리는지.
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import App from './App';
+import { actions } from './lib/store';
+
+beforeAll(() => {
+  // jsdom 에 없는 브라우저 기능
+  window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
+  window.confirm = vi.fn(() => true);
+  // 차트가 크기 변화를 지켜볼 때 쓰는데 jsdom 에는 없다
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+});
+
+afterEach(() => cleanup());
+
+/** 해시 라우팅 이동 */
+async function goTo(route: string) {
+  await act(async () => {
+    location.hash = `#/${route}`;
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+}
+
+const user = () => userEvent.setup();
+
+describe('처음 사용하는 흐름', () => {
+  it('이름 입력 → 프로필 → 인바디 입력 → 루틴 선택 → 운동 기록 저장', async () => {
+    const u = user();
+    act(() => actions.signOut());
+    render(<App />);
+
+    // 1) 시작: 이름을 넣어야 버튼이 켜진다
+    const start = screen.getByRole('button', { name: '이 기기에서 시작하기' });
+    expect((start as HTMLButtonElement).disabled).toBe(true);
+    await u.type(screen.getByLabelText('이름 또는 닉네임'), '테스트');
+    await u.click(start);
+
+    // 2) 프로필
+    expect(await screen.findByText('테스트님, 기본 정보를 알려주세요')).toBeTruthy();
+    await u.type(screen.getByPlaceholderText('1993'), '1994');
+    await u.type(screen.getByPlaceholderText('175'), '176');
+    await u.click(screen.getByRole('button', { name: '다음: 인바디 입력' }));
+
+    // 3) 인바디: 첫 측정이라 입력 양식이 바로 열린다. 필수 세 칸만 넣고 저장
+    await goTo('inbody');
+    const form = await screen.findByText('인바디 입력');
+    const card = form.closest('section')!;
+    await u.type(within(card).getByLabelText(/^체중/), '75');
+    await u.type(within(card).getByLabelText(/^골격근량/), '33');
+    await u.type(within(card).getByLabelText(/^체지방량/), '14');
+    await u.click(within(card).getByRole('button', { name: '저장' }));
+    expect(await screen.findByText('체성분 분석')).toBeTruthy();
+    expect(screen.getByText('측정 1회')).toBeTruthy();
+
+    // 4) 루틴: 프로그램 추천이 나오고, 첫 번째로 시작하면 평가가 보인다
+    await goTo('routine');
+    expect(await screen.findByText('프로그램 선택')).toBeTruthy();
+    const startButtons = screen.getAllByRole('button', { name: /이 프로그램으로 시작|보완해서 시작/ });
+    await u.click(startButtons[0]!);
+    expect(await screen.findByText('루틴 평가')).toBeTruthy();
+    expect(screen.getByText('부위별 주간 세트')).toBeTruthy();
+
+    // 5) 기록: 다음 차례 날을 시작하고, 첫 세트 횟수를 적으면 휴식 타이머가 뜬다
+    await goTo('log');
+    const startCard = (await screen.findByText('운동 시작')).closest('section')!;
+    const dayButtons = within(startCard).getAllByRole('button');
+    await u.click(dayButtons.find((b) => b.textContent?.includes('다음 차례'))!);
+    expect(await screen.findByText(/횟수를 적으면 휴식 타이머가 시작됩니다/)).toBeTruthy();
+    const firstExercise = document.querySelector('.cols .card')!;
+    const [, repsInput] = within(firstExercise as HTMLElement).getAllByRole('textbox');
+    await u.type(repsInput!, '8');
+    expect(await screen.findByRole('timer')).toBeTruthy();
+    await u.click(screen.getByRole('button', { name: '건너뛰기' }));
+    await u.click(screen.getByRole('button', { name: '운동 완료 · 저장' }));
+    expect(await screen.findByText('총 1회 기록')).toBeTruthy();
+  });
+});
+
+describe('샘플 데이터로 주요 화면', () => {
+  it('홈·가이드·비교·설정이 열리고 핵심 내용이 보인다', async () => {
+    const u = user();
+    act(() => actions.signInDemo());
+    await goTo('home');
+    render(<App />);
+    expect(await screen.findByText('샘플 사용자님의 오늘')).toBeTruthy();
+    expect(screen.getByText('하루 섭취 가이드')).toBeTruthy();
+
+    await goTo('guide');
+    expect(await screen.findByText('하루 목표')).toBeTruthy();
+    await u.click(screen.getByRole('button', { name: '운동 원칙' }));
+    expect(await screen.findByText('세트 강도: 실패까지 갈 필요는 없다')).toBeTruthy();
+    expect(screen.getByText('청소년(만 19세 미만)')).toBeTruthy();
+    await u.click(screen.getByRole('button', { name: '운동 방법' }));
+    expect(await screen.findByText('벤치프레스')).toBeTruthy();
+
+    await goTo('compare');
+    await waitFor(() => expect(document.querySelector('.page-head h1')?.textContent).toBeTruthy());
+
+    await goTo('settings');
+    expect(await screen.findByText('백업 파일 가져오기')).toBeTruthy();
+    expect(screen.getByText('운동 알림')).toBeTruthy();
+  });
+
+  it('해외 유명 루틴을 목적에 맞춰 보완해서 시작하면 교대 횟수가 표시된다', async () => {
+    const u = user();
+    act(() => actions.signInDemo());
+    await goTo('routine');
+    render(<App />);
+    await u.click(await screen.findByRole('button', { name: '프로그램 변경' }));
+    await u.click(screen.getByRole('button', { name: /해외 유명 루틴/ }));
+    const card = screen.getByText('StrongLifts 5×5').closest('section')!;
+    expect(within(card).getByText(/2개 운동일을 주 3회 돌려 가며/)).toBeTruthy();
+    await u.click(within(card).getByRole('button', { name: '보완해서 시작' }));
+    expect(await screen.findByText('StrongLifts 5×5 · 목적 맞춤')).toBeTruthy();
+    expect(screen.getByText(/주 3회 · 2개 운동일 교대/)).toBeTruthy();
+  });
+
+  it('인바디 화면은 사진 판독을 숨기고 직접 입력만 보인다', async () => {
+    const u = user();
+    act(() => actions.signInDemo());
+    await goTo('inbody');
+    render(<App />);
+    expect(screen.queryByText('사진으로 바로 입력')).toBeNull();
+    await u.click(await screen.findByRole('button', { name: '새 측정 입력' }));
+    expect(await screen.findByText('골격근·지방분석')).toBeTruthy();
+    expect(screen.getByText('부위별 근육분석')).toBeTruthy();
+  });
+});
