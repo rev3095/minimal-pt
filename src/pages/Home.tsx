@@ -61,11 +61,11 @@ export default function Home() {
         </div>
       </div>
 
-      <a className="card entry-link" href="#/guide?tab=diet">
+      <a className="card entry-link" href="#/guide">
         <div className="grow" style={{ minWidth: 0 }}>
-          <div className="title-lg">식단 가이드</div>
+          <div className="title-lg">가이드</div>
           <p className="small dim">
-            목표 {targets.kcal.toLocaleString('ko-KR')}kcal · 탄 {targets.carbG}g · 단 {targets.proteinG}g · 지 {targets.fatG}g의 근거, 하루 식단 예시, 보충제·생활 습관
+            식단(목표 {targets.kcal.toLocaleString('ko-KR')}kcal · 탄 {targets.carbG}g · 단 {targets.proteinG}g · 지 {targets.fatG}g의 근거, 식단 예시, 보충제), 운동 원칙(강도·휴식·증량·디로드), 종목별 운동 방법
           </p>
         </div>
         <span className="btn sm" aria-hidden>

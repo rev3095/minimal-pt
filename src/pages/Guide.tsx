@@ -239,7 +239,7 @@ function Exercises() {
       <div className="cols">
         {list.map((x) => (
           <Card key={x.id} title={x.name} sub={[MUSCLE_LABEL[x.primary], ...x.secondary.map((s) => MUSCLE_LABEL[s])].join(' · ')}>
-            <HowTo exerciseId={x.id} homeOnly={homeOnly} open />
+            <HowTo exerciseId={x.id} homeOnly={homeOnly} open keyPoint />
           </Card>
         ))}
         {list.length === 0 && <p className="small dim">이 부위는 집에서 할 수 있는 종목이 없습니다.</p>}

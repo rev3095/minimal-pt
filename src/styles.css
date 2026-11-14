@@ -1034,6 +1034,25 @@ details.sheet-section[open] > summary.sheet-head::after {
 .howto[open] > summary::after {
   content: '▴';
 }
+/* 가이드 › 운동 방법: 동작의 핵심 한 가지를 ★ 와 옅은 바탕·굵은 왼쪽 선으로 강조(흑백 유지) */
+.key-point {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 3px solid var(--ink);
+  border-radius: 0 8px 8px 0;
+  background: var(--accent-wash);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.key-point-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  margin-bottom: 2px;
+}
 .score-ring {
   display: flex;
   align-items: baseline;

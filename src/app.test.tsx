@@ -287,13 +287,13 @@ describe('샘플 데이터로 주요 화면', () => {
     expect(await screen.findByText('하루 식단 예시')).toBeTruthy();
     expect(screen.getByRole('link', { name: '식단 입력' }).getAttribute('href')).toBe('#/diet');
 
-    // 홈 상단 → 식단 가이드
+    // 홈 상단 → 가이드(식단·운동 원칙·운동 방법, 첫 탭은 식단)
     await goTo('home');
-    const top = await screen.findByRole('link', { name: /^식단 가이드/ });
+    const top = await screen.findByRole('link', { name: /^가이드\s*식단\(/ });
     expect(top.compareDocumentPosition(screen.getByText('하루 섭취 가이드')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(top.getAttribute('href')).toBe('#/guide?tab=diet');
+    expect(top.getAttribute('href')).toBe('#/guide');
     await u.click(top);
-    await goTo('guide?tab=diet');
+    await goTo('guide');
     expect(await screen.findByText('하루 목표')).toBeTruthy();
   });
 });
