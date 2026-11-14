@@ -1,4 +1,5 @@
 // 식단 기록: 날짜를 골라 끼니별 음식을 직접 넣고 고친다. 하루 목표는 인바디 추천값에서 시작해 직접 조정한다.
+import { ask } from '../components/Dialog';
 import { useMemo, useState } from 'react';
 import { MacroBars } from '../components/MacroBars';
 import { Card, Field, NumberInput, Stat, num } from '../components/ui';
@@ -345,8 +346,8 @@ function MealCard({ meal, myFoods, onChange, onRemove }: { meal: DietMeal; myFoo
             <button
               className="btn sm ghost"
               aria-label={`${meal.name} 끼니 삭제`}
-              onClick={() => {
-                if (meal.items.length && !confirm(`${meal.name}에 음식 ${meal.items.length}개가 있습니다. 끼니를 지울까요?`)) return;
+              onClick={async () => {
+                if (meal.items.length && !(await ask(`${meal.name}에 음식 ${meal.items.length}개가 있습니다. 끼니를 지울까요?`, { confirm: '지우기', danger: true }))) return;
                 onRemove();
               }}
             >
@@ -441,8 +442,8 @@ export default function Diet() {
     history.replaceState(null, '', `#/diet?date=${d}`);
   };
   const save = (meals: DietMeal[]) => actions.saveDietDay({ ...day, meals });
-  const replaceWith = (meals: DietMeal[], what: string) => {
-    if (count > 0 && !confirm(`${longDate(date)} 기록을 ${what}(으)로 바꿀까요? 지금 적은 음식 ${count}개는 사라집니다.`)) return;
+  const replaceWith = async (meals: DietMeal[], what: string) => {
+    if (count > 0 && !(await ask(`${longDate(date)} 기록을 ${what}(으)로 바꿀까요? 지금 적은 음식 ${count}개는 사라집니다.`, { confirm: '바꾸기' }))) return;
     save(meals);
     setMsg(`${what}을(를) 불러왔습니다. 양과 음식을 자유롭게 고치세요.`);
   };
@@ -544,7 +545,7 @@ export default function Diet() {
                         <button className="btn sm" onClick={() => replaceWith(copyMeals(t.meals), `내 식단 '${t.name}'`)}>
                           불러오기
                         </button>
-                        <button className="btn sm ghost" aria-label={`${t.name} 템플릿 삭제`} onClick={() => confirm(`내 식단 '${t.name}'을(를) 지울까요?`) && actions.deleteDietTemplate(t.id)}>
+                        <button className="btn sm ghost" aria-label={`${t.name} 템플릿 삭제`} onClick={async () => (await ask(`내 식단 '${t.name}'을(를) 지울까요?`, { confirm: '지우기', danger: true })) && actions.deleteDietTemplate(t.id)}>
                           삭제
                         </button>
                       </li>

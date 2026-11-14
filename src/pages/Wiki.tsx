@@ -3,11 +3,13 @@
 //   #/wiki?m=chest    근육 개요 + 종목 목록
 //   #/wiki?ex=bench   종목 상세
 //   #/wiki?view=programs, #/wiki?p=full3   루틴 목록·상세
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { FigureLegend, PoseStrip } from '../components/Figure';
 import { Card, Empty } from '../components/ui';
 import { MUSCLE_INFO } from '../data/wiki/muscles';
+import { buildDemo } from '../lib/body3d/demo';
 import { useDerived } from '../lib/derived';
+import { goBack, isRestoring } from '../lib/router';
 import { exerciseById, exerciseName, prescription } from '../lib/exercises';
 import { LEVEL_LABEL, MUSCLES, MUSCLE_LABEL } from '../lib/format';
 import { alternativesFor } from '../lib/guides';
@@ -32,6 +34,9 @@ import {
 } from '../lib/wiki';
 
 const LEVELS: Level[] = ['beginner', 'intermediate', 'advanced'];
+
+// 3D 시연(three.js·모델)은 종목 상세를 열 때만 받는다
+const Body3D = lazy(() => import('../components/Body3D'));
 
 function useHashQuery(): URLSearchParams {
   const hash = useSyncExternalStore(
@@ -83,6 +88,9 @@ function Refs({ ids, title = '근거' }: { ids: SourceId[]; title?: string }) {
 function Crumbs({ items }: { items: { label: string; to?: string }[] }) {
   return (
     <nav className="wiki-crumbs" aria-label="위치">
+      <button type="button" className="back-btn" onClick={() => goBack(items.find((x) => x.to)?.to?.slice(1) ?? '/wiki')}>
+        <span aria-hidden>‹</span> 뒤로
+      </button>
       <a href={href('')}>운동 백과</a>
       {items.map((x) => (
         <span key={x.label}>
@@ -94,11 +102,22 @@ function Crumbs({ items }: { items: { label: string; to?: string }[] }) {
   );
 }
 
+/** 목록의 작은 그림: 3D 모델로 미리 그려 둔 그림(public/thumbs). 없거나 못 받으면 기존 SVG 그림 */
+function Thumb({ file, fallback }: { file: string; fallback: React.ReactNode }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <>{fallback}</>;
+  return (
+    <span className="wiki-thumb">
+      <img src={`${import.meta.env.BASE_URL}thumbs/${file}.webp`} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />
+    </span>
+  );
+}
+
 function Tile({ item }: { item: WikiItem }) {
   const { ex, entry } = item;
   return (
     <a className="wiki-tile" href={exHref(ex.id)}>
-      <PoseStrip poses={entry.poses} primary={ex.primary} secondary={ex.secondary} name={ex.name} compact />
+      <Thumb file={ex.id} fallback={<PoseStrip poses={entry.poses} primary={ex.primary} secondary={ex.secondary} name={ex.name} compact />} />
       <b>{ex.name}</b>
       <span className="wiki-meta">
         <span className="chip">{DIFFICULTY_LABEL[entry.difficulty]}</span>
@@ -157,7 +176,7 @@ function Index() {
             const first = items[0];
             return (
               <a key={m} className="wiki-tile" href={href(`m=${m}`)}>
-                {first && <PoseStrip poses={first.entry.poses} primary={m} secondary={[]} name={MUSCLE_LABEL[m]} compact />}
+                <Thumb file={`m-${m}`} fallback={first ? <PoseStrip poses={first.entry.poses} primary={m} secondary={[]} name={MUSCLE_LABEL[m]} compact /> : null} />
                 <b>{MUSCLE_LABEL[m]}</b>
                 <span className="tiny dim">{items.length}개 종목</span>
               </a>
@@ -172,7 +191,7 @@ function Index() {
       </Card>
       <Card title="이 백과를 읽는 법">
         <ul className="bullets small">
-          <li>그림은 앱이 관절 각도로 직접 그린 옆모습입니다. 검은 부분이 주로 쓰는 근육(주동근), 회색이 함께 쓰는 근육(협응근)입니다.</li>
+          <li>종목을 열면 3D 근육 모델이 동작을 단계별로 보여 줍니다. 빨간색이 주로 쓰는 근육(주동근), 옅은 빨강이 함께 쓰는 근육(협응근)이고, 끌어서 모든 각도로 돌려 볼 수 있습니다.</li>
           <li>횟수·휴식·강도는 루틴·기록 화면과 같은 앱 규칙에서 계산합니다. 목적(근력·근비대·감량·건강)별로 다릅니다.</li>
           <li>운동 강도(1–10)는 한 세트가 몸 전체에 주는 부담을 앱이 매긴 상대 점수이고, 난이도는 자세를 익히기 어려운 정도입니다.</li>
           <li>예상 소모 칼로리는 신체활동 에너지 소비표(2024)의 MET 값으로 계산한 근사치입니다. 실제 값은 무게·속도·체성분에 따라 크게 다릅니다.</li>
@@ -198,6 +217,14 @@ function MusclePage({ m }: { m: Muscle }) {
           <p>{items.length}개 종목</p>
         </div>
       </div>
+      <Card title="근육 지도" sub="이 부위를 이루는 세부 근육을 3D 모델에서 빨갛게 표시합니다. 끌어서 돌려 볼 수 있습니다.">
+        <Suspense fallback={null}>
+          <Body3D muscle={m} name={MUSCLE_LABEL[m]} fallback={null} />
+        </Suspense>
+        <p className="tiny muted" style={{ marginTop: 8 }}>
+          3D 모델: Z-Anatomy · BodyParts3D(© The Database Center for Life Science), CC BY-SA 4.0 — 앱에 맞게 가공
+        </p>
+      </Card>
       <div className="cols">
         <Card title="해부">
           <ul className="bullets small">
@@ -268,6 +295,9 @@ function ExercisePage({ id }: { id: string }) {
   const { latest } = useDerived();
   if (!ex || !entry) return <Empty title="없는 종목입니다" action={<a className="btn" href={href('')}>백과 처음으로</a>} />;
   const steps = stepsOf(id);
+  // 손수 짠 3D 컷이 있으면 운동법도 그 순서(더 잘게 나눈 절차)로 보여 준다
+  const demo = buildDemo(id);
+  const cuts = demo?.authored ? demo.steps : null;
   const rows = prescriptionFor(id);
   const older = olderReps(id);
   const weight = latest?.weight ?? 70;
@@ -296,27 +326,53 @@ function ExercisePage({ id }: { id: string }) {
         {ex.bodyweight && <span className="chip">맨몸</span>}
       </div>
 
-      <Card title="자세 그림" sub="같은 축척의 옆모습. 번호 순서대로 움직입니다.">
-        <PoseStrip poses={entry.poses} primary={ex.primary} secondary={ex.secondary} name={ex.name} />
-        <FigureLegend />
+      <Card title="3D 시연" sub="근육 모델로 보는 동작 순서. 빨간색이 타겟 근육이고, 끌어서 모든 각도로 돌려 볼 수 있습니다.">
+        <Suspense fallback={<PoseStrip poses={entry.poses} primary={ex.primary} secondary={ex.secondary} name={ex.name} />}>
+          <Body3D
+            id={id}
+            name={ex.name}
+            fallback={
+              <>
+                <PoseStrip poses={entry.poses} primary={ex.primary} secondary={ex.secondary} name={ex.name} />
+                <FigureLegend />
+              </>
+            }
+          />
+        </Suspense>
+        <p className="tiny muted" style={{ marginTop: 8 }}>
+          3D 모델: Z-Anatomy · BodyParts3D(© The Database Center for Life Science), CC BY-SA 4.0 — 앱에 맞게 가공
+        </p>
       </Card>
 
       <div className="cols">
-        <Card title="운동법">
-          <div className="tiny muted">준비 자세</div>
-          <ol className="wiki-steps small">
-            {steps.setup.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ol>
-          <div className="tiny muted" style={{ marginTop: 8 }}>
-            동작
-          </div>
-          <ol className="wiki-steps small" start={steps.setup.length + 1}>
-            {steps.moves.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ol>
+        <Card title="운동법" sub={cuts ? `${cuts.length}단계 · 위 3D 시연의 컷과 같은 순서` : undefined}>
+          {cuts ? (
+            <ol className="wiki-steps small">
+              {cuts.map((c, i) => (
+                <li key={i}>
+                  <b>{c.title}</b> — {c.text}
+                  {c.check && <div className="tiny dim">확인: {c.check}</div>}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <>
+              <div className="tiny muted">준비 자세</div>
+              <ol className="wiki-steps small">
+                {steps.setup.map((s) => (
+                  <li key={s}>{s}</li>
+                ))}
+              </ol>
+              <div className="tiny muted" style={{ marginTop: 8 }}>
+                동작
+              </div>
+              <ol className="wiki-steps small" start={steps.setup.length + 1}>
+                {steps.moves.map((s) => (
+                  <li key={s}>{s}</li>
+                ))}
+              </ol>
+            </>
+          )}
           <p className="small" style={{ marginTop: 8 }}>
             <b>호흡</b> {entry.breathing}
           </p>
@@ -559,7 +615,8 @@ export default function Wiki() {
   useEffect(() => {
     if (prev.current === key) return;
     prev.current = key;
-    window.scrollTo(0, 0);
+    // 뒤로 돌아온 경우에는 보던 자리를 지킨다(router 가 되돌린다)
+    if (!isRestoring()) window.scrollTo(0, 0);
     const h1 = document.querySelector<HTMLElement>('main h1');
     h1?.setAttribute('tabindex', '-1');
     h1?.focus({ preventScroll: true });

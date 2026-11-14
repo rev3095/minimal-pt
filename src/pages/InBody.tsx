@@ -1,3 +1,4 @@
+import { ask } from '../components/Dialog';
 import { PHOTO_IMPORT_ENABLED } from '../lib/features';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MeterRow, TrendChart } from '../components/charts';
@@ -156,8 +157,8 @@ function InBodyForm({
             className="btn ghost sm danger"
             type="button"
             style={{ alignSelf: 'center' }}
-            onClick={() => {
-              if (confirm(`${longDate(initial.date)} 기록을 삭제할까요?`)) {
+            onClick={async () => {
+              if (await ask(`${longDate(initial.date)} 기록을 삭제할까요?`, { confirm: '삭제', danger: true })) {
                 actions.deleteInBody(initial.id);
                 onDone();
               }

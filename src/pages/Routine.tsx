@@ -1,3 +1,4 @@
+import { ask } from '../components/Dialog';
 import { useMemo, useState } from 'react';
 import { MeterRow } from '../components/charts';
 import { ExercisePicker } from '../components/ExercisePicker';
@@ -487,8 +488,8 @@ export default function Routine() {
     );
   }
 
-  const pick = (program: Program) => {
-    if (routine && !confirm(`현재 루틴(${routine.name})을 ${program.name}(으)로 바꿀까요? 운동 기록은 그대로 남습니다.`)) return;
+  const pick = async (program: Program) => {
+    if (routine && !(await ask(`현재 루틴(${routine.name})을 ${program.name}(으)로 바꿀까요? 운동 기록은 그대로 남습니다.`, { confirm: '바꾸기' }))) return;
     actions.setRoutine(toRoutine(program, goal));
     setChoosing(false);
     window.scrollTo(0, 0);
@@ -659,8 +660,8 @@ export default function Routine() {
                 : undefined
             }
             onChange={(nd) => update({ ...routine, days: routine.days.map((x, j) => (j === i ? nd : x)) })}
-            onRemove={() => {
-              if (confirm(`${d.name}을(를) 루틴에서 뺄까요?`)) update({ ...routine, days: routine.days.filter((_, j) => j !== i) });
+            onRemove={async () => {
+              if (await ask(`${d.name}을(를) 루틴에서 뺄까요?`, { confirm: '빼기', danger: true })) update({ ...routine, days: routine.days.filter((_, j) => j !== i) });
             }}
           />
         ))}

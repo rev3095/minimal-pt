@@ -1,3 +1,4 @@
+import { ask } from '../components/Dialog';
 import { useEffect, useMemo, useState } from 'react';
 import { DELOAD_AFTER_WEEKS, consecutiveTrainingWeeks, deloadThisWeek, effortText, fmtClock, restFor } from '../lib/effort';
 import { BLOCK } from '../lib/periodization';
@@ -74,9 +75,9 @@ function ActiveWorkout({ draft, logs, homeOnly, routine }: { draft: WorkoutDraft
     actions.setDraft(d);
     setSavedToRoutine(false);
   };
-  const removeEx = (i: number) => {
+  const removeEx = async (i: number) => {
     const ex = draft.exercises[i]!;
-    if (ex.sets.some((s) => s.reps.trim()) && !confirm(`${exerciseName(ex.exerciseId)}에 적은 기록이 있습니다. 오늘 운동에서 뺄까요?`)) return;
+    if (ex.sets.some((s) => s.reps.trim()) && !(await ask(`${exerciseName(ex.exerciseId)}에 적은 기록이 있습니다. 오늘 운동에서 뺄까요?`, { confirm: '빼기', danger: true }))) return;
     edit(removeFromDraft(draft, i));
     setTools(null);
   };
@@ -253,8 +254,8 @@ function ActiveWorkout({ draft, logs, homeOnly, routine }: { draft: WorkoutDraft
       <div className="row">
         <button
           className="btn"
-          onClick={() => {
-            if (confirm('진행 중인 운동을 취소할까요? 입력한 내용이 사라집니다.')) actions.setDraft(null);
+          onClick={async () => {
+            if (await ask('진행 중인 운동을 취소할까요? 입력한 내용이 사라집니다.', { confirm: '운동 취소', cancel: '계속하기', danger: true })) actions.setDraft(null);
           }}
         >
           취소
@@ -293,8 +294,8 @@ function LogItem({ log }: { log: WorkoutLog }) {
           <button
             className="btn ghost sm danger"
             style={{ alignSelf: 'flex-end' }}
-            onClick={() => {
-              if (confirm(`${longDate(log.date)} ${log.dayName} 기록을 삭제할까요?`)) actions.deleteLog(log.id);
+            onClick={async () => {
+              if (await ask(`${longDate(log.date)} ${log.dayName} 기록을 삭제할까요?`, { confirm: '삭제', danger: true })) actions.deleteLog(log.id);
             }}
           >
             기록 삭제

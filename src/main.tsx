@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import { isNativeApp } from './lib/platform';
 import { listenReminderTap } from './lib/reminders';
-import { go } from './lib/router';
+import { go, initNavigation } from './lib/router';
 import { actions } from './lib/store';
 import './styles.css';
 
@@ -17,6 +17,8 @@ if (params.get('demo') === '1') {
   actions.signInDemo();
   history.replaceState(null, '', location.pathname + location.hash);
 }
+
+initNavigation();
 
 // 운동 알림을 누르고 들어오면 기록 화면으로
 listenReminderTap(() => go('log')).catch(() => {});

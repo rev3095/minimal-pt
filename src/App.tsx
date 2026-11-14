@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useRef } from 'react';
+import { DialogHost } from './components/Dialog';
 import { Icon, Logo } from './components/ui';
 import { useRoute, type Route } from './lib/router';
 import { useStore } from './lib/store';
@@ -99,9 +100,13 @@ export default function App() {
       </nav>
       <main className="main" id="main" tabIndex={-1}>
         <Suspense fallback={<p className="small dim">불러오는 중…</p>}>
-          <Page />
+          {/* 화면이 바뀔 때마다 살짝 떠오르며 나타난다 */}
+          <div className="page" key={route}>
+            <Page />
+          </div>
         </Suspense>
       </main>
+      <DialogHost />
     </div>
   );
 }

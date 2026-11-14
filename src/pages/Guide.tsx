@@ -1,3 +1,4 @@
+import { ask } from '../components/Dialog';
 import { useState } from 'react';
 import { HowTo } from '../components/HowTo';
 import { Card, Empty, Segmented, Stat } from '../components/ui';
@@ -66,9 +67,9 @@ function Diet() {
   const today = isoDate();
   const todayDiet = (data.diet ?? []).find((d) => d.date === today);
   const eaten = dayTotals(todayDiet);
-  const recordPlan = () => {
+  const recordPlan = async () => {
     const n = itemCount(todayDiet);
-    if (n > 0 && !confirm(`오늘 적은 음식 ${n}개를 이 식단 예시로 바꿀까요?`)) return;
+    if (n > 0 && !(await ask(`오늘 적은 음식 ${n}개를 이 식단 예시로 바꿀까요?`, { confirm: '바꾸기' }))) return;
     actions.saveDietDay({ ...(todayDiet ?? newDay(today)), meals: mealsFromPlan(plan) });
     go('diet');
   };

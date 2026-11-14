@@ -5,12 +5,15 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import App from './App';
+import { setAutoConfirm } from './components/Dialog';
 import { actions } from './lib/store';
 
 beforeAll(() => {
   // jsdom 에 없는 브라우저 기능
   window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
   window.confirm = vi.fn(() => true);
+  // 확인 대화상자는 띄우지 않고 확인으로 처리(대화상자 자체는 Dialog.test.tsx 에서 검사)
+  setAutoConfirm(true);
   // 차트가 크기 변화를 지켜볼 때 쓰는데 jsdom 에는 없다
   globalThis.ResizeObserver ??= class {
     observe() {}

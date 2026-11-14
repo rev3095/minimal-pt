@@ -1,3 +1,4 @@
+import { ask } from '../components/Dialog';
 import { useState } from 'react';
 import { ProfileForm } from '../components/ProfileForm';
 import { Card, Segmented } from '../components/ui';
@@ -96,7 +97,7 @@ function ImportBackup() {
 
   const apply = async (mode: 'merge' | 'replace') => {
     if (!parsed) return;
-    if (mode === 'replace' && !confirm('지금 기기의 프로필·인바디·루틴·운동·식단 기록을 백업 파일 내용으로 바꿀까요? 지금 데이터는 사라집니다.')) return;
+    if (mode === 'replace' && !(await ask('지금 기기의 프로필·인바디·루틴·운동·식단 기록을 백업 파일 내용으로 바꿀까요? 지금 데이터는 사라집니다.', { confirm: '복원', danger: true }))) return;
     const { mergeData } = await loadBackup();
     actions.importData(mode === 'merge' ? mergeData(getState().data, parsed.data) : parsed.data);
     setParsed(null);
@@ -187,8 +188,8 @@ export default function Settings() {
             <div className="stack" style={{ gap: 8 }}>
               <button
                 className="btn block danger"
-                onClick={() => {
-                  if (confirm('프로필·인바디·루틴·운동 기록을 모두 지울까요? 되돌릴 수 없습니다.')) actions.resetData();
+                onClick={async () => {
+                  if (await ask('프로필·인바디·루틴·운동 기록을 모두 지울까요? 되돌릴 수 없습니다.', { title: '모든 데이터 지우기', confirm: '모두 지우기', danger: true })) actions.resetData();
                 }}
               >
                 모든 데이터 지우기
