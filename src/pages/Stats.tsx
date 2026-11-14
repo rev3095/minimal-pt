@@ -1,10 +1,14 @@
 // 운동 현황(#/stats): 이번 주 진행, 주별·월별(달력) 기록, 소모 칼로리·볼륨·세트, 루틴 대비, 부위별 세트, 개인 기록.
 // 계산은 lib/stats.ts, 칼로리는 lib/burn.ts(운동 백과 계산). 백과 데이터를 쓰므로 열 때 불러온다(App.tsx lazy).
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { MeterRow } from '../components/charts';
 import { Card, Segmented } from '../components/ui';
 import { WeekDots } from '../components/WeekDots';
+import { CardioForm } from '../components/CardioForm';
+import { ask } from '../components/Dialog';
+import { actions } from '../lib/store';
 import { makeBurn } from '../lib/burn';
+import { cardioName, equivMinutes, fmtDuration, WHO_WEEKLY } from '../lib/cardio';
 import { useDerived } from '../lib/derived';
 import { exerciseById, exerciseName } from '../lib/exercises';
 import { fmt, isoDate, MUSCLE_LABEL, MUSCLES, parseDate } from '../lib/format';
@@ -29,7 +33,7 @@ import {
   type PeriodKind,
   type PeriodStats,
 } from '../lib/stats';
-import type { WorkoutLog } from '../lib/types';
+import type { CardioLog, WorkoutLog } from '../lib/types';
 import { volumePlan } from '../lib/volume';
 
 const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일'];
@@ -123,7 +127,7 @@ function WeekBars({ stats, selected, onSelect, today, prDates }: { stats: Period
         <button
           key={d.date}
           type="button"
-          className={`wb ${d.logs.length ? 'done' : ''} ${d.date === today ? 'today' : ''} ${d.date > today ? 'future' : ''}`}
+          className={`wb ${d.logs.length || d.cardio.length ? 'done' : ''} ${d.date === today ? 'today' : ''} ${d.date > today ? 'future' : ''}`}
           aria-pressed={d.date === selected}
           aria-label={cellLabel(d, prDates.has(d.date))}
           onClick={() => onSelect(d.date)}
@@ -143,14 +147,23 @@ function WeekBars({ stats, selected, onSelect, today, prDates }: { stats: Period
               ★
             </span>
           )}
+          {d.cardio.length > 0 && (
+            <span className="cardio-mark" aria-hidden>
+              ♥
+            </span>
+          )}
         </button>
       ))}
     </div>
   );
 }
 
-const cellLabel = (d: DayStat, pr: boolean) =>
-  `${dayLabel(d.date)}, ${d.logs.length ? `운동 ${d.logs.length}회 ${d.sets}세트${d.deload ? ' 디로드' : ''}${pr ? ' 개인 기록' : ''}` : '운동 안 함'}`;
+const cellLabel = (d: DayStat, pr: boolean) => {
+  const parts: string[] = [];
+  if (d.logs.length) parts.push(`근력 ${d.logs.length}회 ${d.sets}세트${d.deload ? ' 디로드' : ''}${pr ? ' 개인 기록' : ''}`);
+  if (d.cardio.length) parts.push(`유산소 ${Math.round(d.cardioMinutes)}분`);
+  return `${dayLabel(d.date)}, ${parts.length ? parts.join(', ') : '운동 안 함'}`;
+};
 
 /** 월별 달력. 칸 진하기 = 그날 세트 수(그 달 최다 대비 3단계) */
 function MonthCalendar({ stats, selected, onSelect, today, prDates }: { stats: PeriodStats; selected: string; onSelect: (d: string) => void; today: string; prDates: Set<string> }) {
@@ -170,7 +183,8 @@ function MonthCalendar({ stats, selected, onSelect, today, prDates }: { stats: P
           {row.map((c) => {
             const d = byDate.get(c.date);
             if (!c.inMonth || !d) return <span key={c.date} role="gridcell" className="cal-cell out" aria-hidden />;
-            const lv = intensityLevel(d.sets, max);
+            // 유산소만 한 날도 운동한 날로 칠한다(가장 옅은 단계)
+            const lv = Math.max(intensityLevel(d.sets, max), d.cardio.length ? 1 : 0);
             return (
               <span key={c.date} role="gridcell">
                 <button
@@ -189,6 +203,11 @@ function MonthCalendar({ stats, selected, onSelect, today, prDates }: { stats: P
                   {d.deload && (
                     <span className="dl-mark" aria-hidden>
                       D
+                    </span>
+                  )}
+                  {d.cardio.length > 0 && (
+                    <span className="cardio-mark" aria-hidden>
+                      ♥
                     </span>
                   )}
                 </button>
@@ -214,13 +233,41 @@ function DayDetail({ day, today }: { day: DayStat | undefined; today: string }) 
     <div className="day-detail" aria-live="polite">
       <div className="row between wrap" style={{ gap: 6 }}>
         <b className="small">{dayLabel(day.date)}</b>
-        {day.logs.length > 0 && (
+        {(day.logs.length > 0 || day.cardio.length > 0) && (
           <span className="tiny dim">
-            {day.sets}세트 · {volumeText(day.volume).join('')} · 약 {day.kcal}kcal
+            {day.logs.length > 0 && `${day.sets}세트 · ${volumeText(day.volume).join('')} · `}
+            {day.cardio.length > 0 && `유산소 ${Math.round(day.cardioMinutes)}분 · `}약 {Math.round(day.kcal)}kcal
           </span>
         )}
       </div>
-      {day.logs.length === 0 ? (
+      {day.cardio.length > 0 && (
+        <ul className="list small" style={{ marginTop: 6 }} aria-label="유산소">
+          {day.cardio.map((c) => (
+            <li key={c.id} className="row between" style={{ padding: '6px 0' }}>
+              <span>
+                <span aria-hidden>♥ </span>
+                {cardioName(c)}
+                {!c.completed && <span className="muted"> (중간 종료)</span>}
+              </span>
+              <span className="muted" style={{ whiteSpace: 'nowrap' }}>
+                {fmtDuration(c.seconds)} · {c.kcal}kcal
+                <button
+                  type="button"
+                  className="btn sm ghost"
+                  style={{ marginLeft: 6 }}
+                  aria-label={`${cardioName(c)} 기록 지우기`}
+                  onClick={async () => {
+                    if (await ask('이 유산소 기록을 지울까요?', { confirm: '지우기', danger: true })) actions.deleteCardio(c.id);
+                  }}
+                >
+                  ✕
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {day.logs.length === 0 && day.cardio.length > 0 ? null : day.logs.length === 0 ? (
         <p className="small dim" style={{ marginTop: 6 }}>
           {day.date === today ? '오늘은 아직 기록이 없습니다.' : day.date > today ? '아직 오지 않은 날입니다.' : '쉬는 날. 회복도 훈련의 일부입니다.'}
           {day.date === today && (
@@ -258,6 +305,8 @@ function DayDetail({ day, today }: { day: DayStat | undefined; today: string }) 
   );
 }
 
+const NO_CARDIO: CardioLog[] = [];
+
 /** 주소 #/stats?view=month 로 월별을 바로 연다 */
 const initialKind = (): PeriodKind => (/[?&]view=month/.test(location.hash) ? 'month' : 'week');
 
@@ -268,14 +317,30 @@ export default function Stats() {
   const [period, setPeriod] = useState<Period>(() => periodOf(initialKind(), today));
   const [picked, setPicked] = useState<string | null>(null);
 
+  // 같은 화면에 있는 채로 주소의 view= 만 바뀌어도(링크·뒤로가기) 보기 단위를 따라간다
+  useEffect(() => {
+    const onHash = () => {
+      if (!location.hash.startsWith('#/stats')) return;
+      const k = initialKind();
+      setKind(k);
+      setPeriod((p) => (p.kind === k ? p : periodOf(k, today)));
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, [today]);
+
   const logs = data.logs;
+  const cardio = data.cardio ?? NO_CARDIO;
   const perWeek = weeklyGoal(data.routine, profile?.daysPerWeek ?? 3);
   const burn = useMemo(() => makeBurn(data.inbody), [data.inbody]);
-  const stats = useMemo(() => periodStats(logs, period, { routine: data.routine, perWeek, burn, today }), [logs, period, data.routine, perWeek, burn, today]);
+  const stats = useMemo(
+    () => periodStats(logs, period, { routine: data.routine, perWeek, burn, cardio, equiv: equivMinutes, today }),
+    [logs, period, data.routine, perWeek, burn, cardio, today],
+  );
   const prev = useMemo(() => {
     const p = previousPeriod(period, today);
-    return { ...p, stats: periodStats(logs, p.period, { routine: data.routine, perWeek, burn, today }) };
-  }, [logs, period, data.routine, perWeek, burn, today]);
+    return { ...p, stats: periodStats(logs, p.period, { routine: data.routine, perWeek, burn, cardio, equiv: equivMinutes, today }) };
+  }, [logs, period, data.routine, perWeek, burn, cardio, today]);
   const thisWeek = useMemo(() => periodStats(logs, periodOf('week', today), { perWeek }), [logs, today, perWeek]);
   const streak = useMemo(() => weekStreak(logs, perWeek, today), [logs, perWeek, today]);
   const dots = useMemo(() => weekDots(logs, today), [logs, today]);
@@ -289,7 +354,7 @@ export default function Stats() {
   // 진행 중이면 지난 기간의 같은 날까지와 비교한다("지난주 이맘때")
   const prevWord = `지난${unitWord}${prev.partial ? ' 이맘때' : ''}`;
   // 고른 날: 직접 고른 날 → 오늘(기간 안이면) → 기간의 마지막 운동한 날 → 첫날
-  const selected = picked && inPeriod(period, picked) ? picked : current ? today : ([...stats.days].reverse().find((d) => d.logs.length)?.date ?? period.start);
+  const selected = picked && inPeriod(period, picked) ? picked : current ? today : ([...stats.days].reverse().find((d) => d.logs.length || d.cardio.length)?.date ?? period.start);
   const prDates = new Set(stats.prs.map((p) => p.date));
 
   const switchKind = (k: PeriodKind) => {
@@ -383,7 +448,7 @@ export default function Stats() {
         <Tile label="운동 횟수" value={stats.sessions} unit={`/ ${stats.goal}회`} sub={stats.goal ? (stats.sessions >= stats.goal ? '✓ 목표 달성' : `목표의 ${goalPct}%`) : undefined}>
           <Delta cur={stats.sessions} prev={prev.stats.sessions} unit="회" label={prevWord} />
         </Tile>
-        <Tile label="소모 칼로리(예상)" value={stats.kcal.toLocaleString('ko-KR')} unit="kcal" sub={`운동 약 ${stats.minutes}분${food ? ` · ${food}` : ''}`}>
+        <Tile label="소모 칼로리(예상)" value={stats.kcal.toLocaleString('ko-KR')} unit="kcal" sub={stats.cardioKcal > 0 ? `근력 ${(stats.kcal - stats.cardioKcal).toLocaleString('ko-KR')} · 유산소 ${stats.cardioKcal.toLocaleString('ko-KR')}` : `운동 약 ${stats.minutes}분${food ? ` · ${food}` : ''}`}>
           <Delta cur={stats.kcal} prev={prev.stats.kcal} unit="kcal" label={prevWord} />
         </Tile>
         <Tile label="총 볼륨(무게×횟수)" value={vol} unit={volUnit} sub={`${stats.reps.toLocaleString('ko-KR')}회 들어 올림`}>
@@ -413,6 +478,7 @@ export default function Stats() {
               <i className="lg today" /> 오늘
             </span>
             <span>★ 개인 기록</span>
+            <span>♥ 유산소</span>
             {kind === 'month' && <span>D 디로드</span>}
           </div>
           <hr className="hr" />
@@ -459,6 +525,42 @@ export default function Stats() {
                 루틴 정하기
               </a>
             )}
+          </Card>
+
+          <Card
+            title="유산소"
+            sub={`WHO 권장: 주 ${WHO_WEEKLY.min}–${WHO_WEEKLY.max}분(중강도 기준, 고강도는 1분을 2분으로)`}
+            action={
+              <a className="btn sm ghost" href="#/guide?tab=cardio">
+                30분 루틴 ›
+              </a>
+            }
+          >
+            <div className="progress-line">
+              <div className="row between small">
+                <span>
+                  {kind === 'week' ? '이번 주' : `주당 평균${current ? '(지난 날까지)' : ''}`} 중강도 환산
+                </span>
+                <b>
+                  {stats.cardioWeekly} / {WHO_WEEKLY.min}분{stats.cardioWeekly >= WHO_WEEKLY.min ? ' ✓' : ''}
+                </b>
+              </div>
+              <div className="bar" aria-hidden>
+                <i style={{ width: `${Math.min(100, (stats.cardioWeekly / WHO_WEEKLY.min) * 100)}%` }} />
+              </div>
+              <p className="tiny dim">
+                {stats.cardioSessions
+                  ? `${stats.cardioSessions}회 · ${stats.cardioMinutes}분 · 약 ${stats.cardioKcal.toLocaleString('ko-KR')}kcal`
+                  : `이 ${unitWord}에는 유산소 기록이 없습니다.`}
+                {stats.cardioWeekly < WHO_WEEKLY.min && ` 권장까지 ${WHO_WEEKLY.min - stats.cardioWeekly}분 남았어요.`}
+              </p>
+            </div>
+            <details className="cardio-add">
+              <summary className="btn sm block">유산소 직접 기록하기</summary>
+              <div style={{ marginTop: 10 }}>
+                <CardioForm />
+              </div>
+            </details>
           </Card>
 
           <Card title="개인 기록" sub={`이 ${unitWord}에 예전 최고(추정 1RM)를 넘은 종목`}>

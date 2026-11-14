@@ -69,6 +69,7 @@ export function demoData(today: string = isoDate()): UserData {
     logs,
     draft: null,
     cardio: [
+      { id: uid(), date: addDays(today, -12), sessionId: 'manual', met: 'walkBrisk', seconds: 2700, kcal: 231, completed: true },
       { id: uid(), date: addDays(today, -5), sessionId: 'bike-intervals', seconds: 1812, kcal: 202, completed: true },
       { id: uid(), date: addDays(today, -2), sessionId: 'ten-by-one', seconds: 1795, kcal: 245, completed: true },
     ],

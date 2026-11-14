@@ -2244,6 +2244,8 @@ main h1:focus-visible {
   place-items: center;
   width: 100%;
   aspect-ratio: 1;
+  /* 좁은 휴대폰에서도 누르기 쉬운 최소 높이(44px). 폭이 모자라면 칸이 조금 세로로 길어진다 */
+  min-height: 44px;
   max-height: 58px;
   border: 0;
   border-radius: 9px;
@@ -2302,6 +2304,38 @@ main h1:focus-visible {
   bottom: 3px;
   left: 4px;
   font-weight: 700;
+}
+.cardio-mark {
+  position: absolute;
+  font-size: 9px;
+  line-height: 1;
+}
+.cal-cell .cardio-mark {
+  bottom: 3px;
+  right: 4px;
+}
+.wb .cardio-mark {
+  top: 18px;
+  right: 4px;
+}
+.cardio-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 10px;
+}
+/* 종류 이름이 길어 한 줄을 다 쓴다 */
+.cardio-form-grid > :first-child {
+  grid-column: 1 / -1;
+}
+.cardio-add > summary {
+  list-style: none;
+  margin-top: 10px;
+}
+.cardio-add > summary::-webkit-details-marker {
+  display: none;
+}
+.cardio-add[open] > summary {
+  display: none;
 }
 .cal-legend {
   display: flex;

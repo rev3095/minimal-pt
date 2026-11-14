@@ -226,6 +226,8 @@ export interface CardioLog {
   kcal: number;
   /** 모든 구간을 끝까지 했는지 */
   completed: boolean;
+  /** 직접 기록한 유산소(sessionId 'manual')의 종류. cardio.ts CARDIO_METS 의 키 */
+  met?: string;
 }
 
 export const emptyData = (): UserData => ({ profile: null, inbody: [], routine: null, logs: [], draft: null, dietTargets: null, diet: [], myFoods: [], dietTemplates: [], cardio: [] });

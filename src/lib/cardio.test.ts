@@ -19,6 +19,12 @@ import {
   skipStep,
   startRun,
   thirtyMinute,
+  cardioName,
+  equivMinutes,
+  manualKcal,
+  MANUAL_ID,
+  MANUAL_OPTIONS,
+  WHO_WEEKLY,
   type Step,
 } from './cardio';
 import { SOURCES } from './sources';
@@ -169,5 +175,27 @@ describe('세션 타이머', () => {
   it('시간 표기', () => {
     expect(fmtDuration(65)).toBe('1:05');
     expect(fmtDuration(3725)).toBe('1:02:05');
+  });
+});
+
+describe('유산소 직접 기록', () => {
+  it('직접 기록 칼로리는 고른 종류의 MET × 시간, 이름은 종류 이름', () => {
+    expect(manualKcal('walkBrisk', 30, 70)).toBe(Math.round(kcalPerMin(4.8, 70) * 30));
+    expect(manualKcal('jog', 0, 70)).toBe(0);
+    expect(MANUAL_OPTIONS.every((k) => k in CARDIO_METS)).toBe(true);
+    expect(cardioName({ sessionId: MANUAL_ID, met: 'jog' })).toBe(CARDIO_METS.jog.label);
+    expect(cardioName({ sessionId: MANUAL_ID, met: '없는것' })).toBe('유산소');
+    expect(cardioName({ sessionId: CARDIO_SESSIONS[0]!.id })).toBe(CARDIO_SESSIONS[0]!.name);
+  });
+
+  it('WHO 환산: 중강도 1배, 고강도(6 MET 이상) 2배, 3 MET 미만은 0', () => {
+    expect(equivMinutes({ sessionId: MANUAL_ID, met: 'walkBrisk', seconds: 1800 })).toBe(30);
+    expect(equivMinutes({ sessionId: MANUAL_ID, met: 'run10', seconds: 1800 })).toBe(60);
+    // 타이머 세션: 구간 강도 비율대로. 끝까지 하면 계획 그대로, 절반이면 절반
+    const s = CARDIO_SESSIONS.find((x) => x.level === 'intermediate')!;
+    const full = s.steps.reduce((a, x) => a + (CARDIO_METS[x.met].met >= 6 ? 2 : CARDIO_METS[x.met].met >= 3 ? 1 : 0) * x.seconds, 0) / 60;
+    expect(equivMinutes({ sessionId: s.id, seconds: sessionSeconds(s) })).toBeCloseTo(full);
+    expect(equivMinutes({ sessionId: s.id, seconds: sessionSeconds(s) / 2 })).toBeCloseTo(full / 2);
+    expect(WHO_WEEKLY.min).toBe(150);
   });
 });

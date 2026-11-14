@@ -61,7 +61,7 @@ const meal = z.object({ id: z.string(), name: z.string(), items: z.array(entry) 
 const dietDay = z.object({ id: z.string(), date, meals: z.array(meal) });
 const targets = z.object({ kcal: num, carbG: num, proteinG: num, fatG: num });
 const customFood = z.object({ id: z.string(), name: z.string(), amount: num, unit, ...nutrients });
-const cardioLog = z.object({ id: z.string(), date, sessionId: z.string().max(60), seconds: num, kcal: num, completed: z.boolean() });
+const cardioLog = z.object({ id: z.string(), date, sessionId: z.string().max(60), seconds: num, kcal: num, completed: z.boolean(), met: z.string().max(40).optional() });
 const template = z.object({ id: z.string(), name: z.string(), meals: z.array(meal) });
 
 const userData = z.object({

@@ -1,5 +1,6 @@
 // 가이드 › 유산소·HIIT. 30분 세션을 고르고 "운동 시작하기"로 구간 타이머를 돌리며 걸린 시간을 잰다.
 import { useEffect, useState } from 'react';
+import { CardioForm } from '../components/CardioForm';
 import { ask } from '../components/Dialog';
 import { Card, Segmented, Stat } from '../components/ui';
 import { DEFAULT_WEIGHT } from '../lib/burn';
@@ -7,6 +8,7 @@ import {
   BURN_FACTS,
   CARDIO_PRINCIPLES,
   CARDIO_SESSIONS,
+  cardioName,
   finishRun,
   fmtDuration,
   heartRateZones,
@@ -255,13 +257,17 @@ export default function Cardio() {
         ))}
       </div>
 
+      <Card title="직접 기록하기" sub="타이머 없이 한 걷기·달리기·자전거도 남기면 운동 현황에 합쳐집니다" action={<a className="btn sm ghost" href="#/stats">운동 현황 ›</a>}>
+        <CardioForm />
+      </Card>
+
       {history.length > 0 && (
         <Card title="최근 유산소 기록" sub={`모두 ${data.cardio!.length}회`}>
           <ul className="list">
             {history.map((h) => (
               <li key={h.id} className="row between" style={{ gap: 8 }}>
                 <span className="small">
-                  <span className="muted">{h.date.slice(5).replace('-', '/')}</span> {sessionById(h.sessionId)?.name ?? h.sessionId}
+                  <span className="muted">{h.date.slice(5).replace('-', '/')}</span> {cardioName(h)}
                   {!h.completed && <span className="muted"> (중간 종료)</span>}
                 </span>
                 <span className="tiny muted" style={{ whiteSpace: 'nowrap' }}>

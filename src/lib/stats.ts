@@ -4,7 +4,7 @@
 import { exerciseById } from './exercises';
 import { addDays, daysBetween, isoDate, MUSCLES, parseDate, weekStart } from './format';
 import { e1rm } from './training';
-import type { Muscle, Routine, WorkoutLog } from './types';
+import type { CardioLog, Muscle, Routine, WorkoutLog } from './types';
 
 export type PeriodKind = 'week' | 'month';
 
@@ -18,6 +18,9 @@ export interface Period {
 
 /** 운동 한 번의 예상 소모 열량과 시간(분). burn.ts 가 만든다 */
 export type BurnFn = (log: WorkoutLog) => { kcal: number; minutes: number };
+
+/** 유산소 기록 하나의 WHO 중강도 환산 분. cardio.ts equivMinutes 를 넘겨받는다(없으면 걸린 시간 그대로) */
+export type EquivFn = (log: CardioLog) => number;
 
 const zero = (): Record<Muscle, number> => Object.fromEntries(MUSCLES.map((m) => [m, 0])) as Record<Muscle, number>;
 
@@ -103,9 +106,14 @@ export interface DayStat {
   reps: number;
   /** 무게 × 횟수 합 kg */
   volume: number;
+  /** 근력 + 유산소 예상 소모 kcal */
   kcal: number;
+  /** 근력 + 유산소 시간(분) */
   minutes: number;
   deload: boolean;
+  cardio: CardioLog[];
+  cardioKcal: number;
+  cardioMinutes: number;
 }
 
 export interface PersonalRecord {
@@ -123,13 +131,21 @@ export interface PeriodStats {
   period: Period;
   /** 운동 횟수(기록 수) */
   sessions: number;
-  /** 운동한 날 수 */
+  /** 운동한 날 수(근력이나 유산소를 한 날) */
   activeDays: number;
   sets: number;
   reps: number;
   volume: number;
+  /** 근력 + 유산소 예상 소모 kcal */
   kcal: number;
+  /** 근력 + 유산소 시간(분) */
   minutes: number;
+  /** 유산소 횟수 */
+  cardioSessions: number;
+  cardioKcal: number;
+  cardioMinutes: number;
+  /** 유산소 WHO 중강도 환산 분. 달이면 주당 평균(perMuscleWeekly 와 같은 방식) */
+  cardioWeekly: number;
   /** 기간 목표 횟수 */
   goal: number;
   /** 루틴에 정한 세트 중 실제로 한 세트(종목별로 정한 수까지만 셈) */
@@ -148,12 +164,13 @@ export interface PeriodStats {
 }
 
 /** 기간 통계. 오늘이 기간 안이면 날짜 목록은 기간 끝까지 채우지만 합계는 기록된 것만 센다 */
-export function periodStats(logs: WorkoutLog[], period: Period, opts: { routine?: Routine | null; perWeek?: number; burn?: BurnFn; today?: string } = {}): PeriodStats {
-  const { routine = null, perWeek = 0, burn, today = isoDate() } = opts;
+export function periodStats(logs: WorkoutLog[], period: Period, opts: { routine?: Routine | null; perWeek?: number; burn?: BurnFn; cardio?: CardioLog[]; equiv?: EquivFn; today?: string } = {},
+): PeriodStats {
+  const { routine = null, perWeek = 0, burn, cardio = [], equiv = (c) => c.seconds / 60, today = isoDate() } = opts;
   const byDate = new Map<string, DayStat>();
   const days: DayStat[] = [];
   for (let d = period.start; d <= period.end; d = addDays(d, 1)) {
-    const day: DayStat = { date: d, logs: [], sets: 0, reps: 0, volume: 0, kcal: 0, minutes: 0, deload: false };
+    const day: DayStat = { date: d, logs: [], sets: 0, reps: 0, volume: 0, kcal: 0, minutes: 0, deload: false, cardio: [], cardioKcal: 0, cardioMinutes: 0 };
     byDate.set(d, day);
     days.push(day);
   }
@@ -193,7 +210,18 @@ export function periodStats(logs: WorkoutLog[], period: Period, opts: { routine?
       day.minutes += b.minutes;
     }
   }
-  const sum = (k: 'sets' | 'reps' | 'volume' | 'kcal' | 'minutes') => days.reduce((a, d) => a + d[k], 0);
+  const cardioIn = cardio.filter((c) => inPeriod(period, c.date));
+  let equivSum = 0;
+  for (const c of cardioIn) {
+    const day = byDate.get(c.date)!;
+    day.cardio.push(c);
+    day.cardioKcal += c.kcal;
+    day.cardioMinutes += c.seconds / 60;
+    day.kcal += c.kcal;
+    day.minutes += c.seconds / 60;
+    equivSum += equiv(c);
+  }
+  const sum = (k: 'sets' | 'reps' | 'volume' | 'kcal' | 'minutes' | 'cardioKcal' | 'cardioMinutes') => days.reduce((a, d) => a + d[k], 0);
   // 주는 그대로, 달은 지난 날 수(최소 7일)로 나눠 주당 평균. 진행 중인 달을 말일까지로 나누면 늘 적게 보인다
   const elapsed = today < period.start ? 0 : today > period.end ? periodDays(period) : daysBetween(period.start, today) + 1;
   const weeks = period.kind === 'week' ? 1 : Math.max(7, elapsed) / 7;
@@ -202,12 +230,16 @@ export function periodStats(logs: WorkoutLog[], period: Period, opts: { routine?
   return {
     period,
     sessions: inside.length,
-    activeDays: days.filter((d) => d.logs.length > 0).length,
+    activeDays: days.filter((d) => d.logs.length > 0 || d.cardio.length > 0).length,
     sets: sum('sets'),
     reps: sum('reps'),
     volume: Math.round(sum('volume')),
     kcal: Math.round(sum('kcal')),
     minutes: Math.round(sum('minutes')),
+    cardioSessions: cardioIn.length,
+    cardioKcal: Math.round(sum('cardioKcal')),
+    cardioMinutes: Math.round(sum('cardioMinutes')),
+    cardioWeekly: Math.round(equivSum / weeks),
     goal,
     routineDone,
     routinePlanned,

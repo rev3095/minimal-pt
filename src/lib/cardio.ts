@@ -2,6 +2,7 @@
 // MET 값은 2024 Adult Compendium(compendium2024)의 코드 그대로이고, 칼로리는 운동 백과와 같은 공식
 // kcal/분 = MET × 3.5 × 체중 ÷ 200 을 쓴다. 조사 요약은 docs/research/CARDIO_HIIT.md.
 import type { SourceId } from './sources';
+import type { CardioLog } from './types';
 
 /** 2024 Compendium MET. code 는 확인용 */
 export const CARDIO_METS = {
@@ -464,3 +465,56 @@ export const CARDIO_PRINCIPLES: CardioPoint[] = [
     refs: ['riebe2015', 'rognmo2012', 'garber2011'],
   },
 ];
+
+// ── 직접 기록(타이머 없이 한 유산소) ──
+
+/** 직접 기록한 유산소의 sessionId */
+export const MANUAL_ID = 'manual';
+
+/** 직접 기록할 때 고를 수 있는 종류(가벼운 것부터) */
+export const MANUAL_OPTIONS: CardioMet[] = [
+  'walkEasy',
+  'walkBrisk',
+  'walkHill',
+  'jog',
+  'run10',
+  'bikeLight',
+  'bikeModerate',
+  'bikeHard',
+  'rowVigorous',
+  'ellipticalVigorous',
+  'stair',
+  'circuitModerate',
+  'hiitVigorous',
+];
+
+const isMet = (k: string | undefined): k is CardioMet => !!k && k in CARDIO_METS;
+
+/** 같은 강도로 minutes분 했을 때 예상 소모 kcal(안정 시 대사 포함) */
+export const manualKcal = (met: CardioMet, minutes: number, kg: number) => Math.round(kcalPerMin(CARDIO_METS[met].met, kg) * Math.max(0, minutes));
+
+/** 기록 이름: 타이머 세션이면 세션 이름, 직접 기록이면 종류 이름 */
+export function cardioName(log: Pick<CardioLog, 'sessionId' | 'met'>): string {
+  if (log.sessionId === MANUAL_ID) return isMet(log.met) ? CARDIO_METS[log.met].label : '유산소';
+  return sessionById(log.sessionId)?.name ?? log.sessionId;
+}
+
+/** WHO 2020: 중강도(3 이상 6 MET 미만)는 1분, 고강도(6 MET 이상)는 2분으로 셈. 3 MET 미만은 넣지 않는다 */
+const whoWeight = (met: number) => (met >= 6 ? 2 : met >= 3 ? 1 : 0);
+
+/**
+ * WHO 권장(주 150–300분 중강도)과 비교하는 "중강도 환산 분".
+ * 타이머 세션은 계획한 구간 비율대로 실제 걸린 시간을 나눠 세고, 직접 기록은 고른 종류의 강도로 센다.
+ */
+export function equivMinutes(log: Pick<CardioLog, 'sessionId' | 'seconds' | 'met'>): number {
+  if (log.sessionId === MANUAL_ID) return isMet(log.met) ? (whoWeight(CARDIO_METS[log.met].met) * log.seconds) / 60 : log.seconds / 60;
+  const s = sessionById(log.sessionId);
+  if (!s) return log.seconds / 60;
+  const total = sessionSeconds(s);
+  if (!total) return 0;
+  const weighted = s.steps.reduce((a, x) => a + whoWeight(CARDIO_METS[x.met].met) * x.seconds, 0);
+  return (weighted / total) * (log.seconds / 60);
+}
+
+/** WHO 2020 성인 유산소 권장(중강도 환산 분/주) */
+export const WHO_WEEKLY = { min: 150, max: 300 } as const;
