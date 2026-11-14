@@ -14,11 +14,12 @@ import Settings from './pages/Settings';
 // 운동 백과는 데이터가 커서 열 때 불러온다(서비스 워커가 미리 캐시하므로 오프라인에서도 열림)
 const Wiki = lazy(() => import('./pages/Wiki'));
 
-const TABS: { route: Route; label: string; icon: 'home' | 'body' | 'routine' | 'log' | 'guide' | 'compare' }[] = [
+const TABS: { route: Route; label: string; icon: 'home' | 'body' | 'routine' | 'log' | 'wiki' | 'guide' | 'compare' }[] = [
   { route: 'home', label: '홈', icon: 'home' },
   { route: 'inbody', label: '인바디', icon: 'body' },
   { route: 'routine', label: '루틴', icon: 'routine' },
   { route: 'log', label: '기록', icon: 'log' },
+  { route: 'wiki', label: '백과', icon: 'wiki' },
   { route: 'guide', label: '가이드', icon: 'guide' },
   { route: 'compare', label: '비교', icon: 'compare' },
 ];
@@ -85,7 +86,7 @@ export default function App() {
           Minimal PT
         </a>
         {TABS.map((t) => (
-          <a key={t.route} className="tab" href={`#/${t.route}`} aria-current={route === t.route || (t.route === 'guide' && route === 'wiki') ? 'page' : undefined}>
+          <a key={t.route} className="tab" href={`#/${t.route}`} aria-current={route === t.route ? 'page' : undefined}>
             <Icon name={t.icon} />
             {t.label}
           </a>
