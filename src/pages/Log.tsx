@@ -2,15 +2,17 @@ import { useEffect, useMemo, useState } from 'react';
 import { DELOAD_AFTER_WEEKS, consecutiveTrainingWeeks, deloadThisWeek, effortText, fmtClock, restFor } from '../lib/effort';
 import { BLOCK } from '../lib/periodization';
 import { ColumnChart } from '../components/charts';
+import { ExercisePicker } from '../components/ExercisePicker';
 import { HowTo } from '../components/HowTo';
 import { Card, Empty, NumberInput, Stat } from '../components/ui';
 import { useDerived } from '../lib/derived';
 import { exerciseById, exerciseName } from '../lib/exercises';
 import { fmt, isoDate, longDate, shortDate } from '../lib/format';
+import { addToDraft, dayFromDraft, draftDiffers, moveInDraft, removeFromDraft, replaceInDraft } from '../lib/customize';
 import { draftOptions, finishDraft, nextDayIndex, startDraft } from '../lib/session';
 import { actions } from '../lib/store';
 import { lastSetsOf, logTotals, weeklyStats } from '../lib/training';
-import type { WorkoutDraft, WorkoutLog } from '../lib/types';
+import type { Routine, WorkoutDraft, WorkoutLog } from '../lib/types';
 
 const HINT_DOT = { first: 'warn', increase: 'good', hold: 'warn', reduce: 'bad' } as const;
 
@@ -58,9 +60,31 @@ function RestTimer({ rest, onChange }: { rest: Rest; onChange: (r: Rest | null) 
   );
 }
 
-function ActiveWorkout({ draft, logs, homeOnly }: { draft: WorkoutDraft; logs: WorkoutLog[]; homeOnly: boolean }) {
+function ActiveWorkout({ draft, logs, homeOnly, routine }: { draft: WorkoutDraft; logs: WorkoutLog[]; homeOnly: boolean; routine: Routine | null }) {
   const [error, setError] = useState('');
   const [rest, setRest] = useState<Rest | null>(null);
+  const [tools, setTools] = useState<number | null>(null);
+  const [savedToRoutine, setSavedToRoutine] = useState(false);
+  // 시작한 루틴 날(예전 초안은 이름으로 찾는다)
+  const dayIdx = routine ? routine.days.findIndex((d) => (draft.dayId ? d.id === draft.dayId : d.name === draft.dayName)) : -1;
+  const routineDay = routine && dayIdx >= 0 ? routine.days[dayIdx]! : null;
+  const changed = !!routineDay && draftDiffers(draft, routineDay);
+  const ids = draft.exercises.map((x) => x.exerciseId);
+  const edit = (d: WorkoutDraft) => {
+    actions.setDraft(d);
+    setSavedToRoutine(false);
+  };
+  const removeEx = (i: number) => {
+    const ex = draft.exercises[i]!;
+    if (ex.sets.some((s) => s.reps.trim()) && !confirm(`${exerciseName(ex.exerciseId)}에 적은 기록이 있습니다. 오늘 운동에서 뺄까요?`)) return;
+    edit(removeFromDraft(draft, i));
+    setTools(null);
+  };
+  const saveToRoutine = () => {
+    if (!routine || !routineDay) return;
+    actions.setRoutine({ ...routine, days: routine.days.map((d, j) => (j === dayIdx ? dayFromDraft(draft, routineDay) : d)) });
+    setSavedToRoutine(true);
+  };
   const patchSet = (ei: number, si: number, key: 'weight' | 'reps', v: string) => {
     const ex = draft.exercises[ei]!;
     // 세트 횟수를 처음 적는 순간 그 종목의 권장 휴식으로 타이머를 시작한다
@@ -117,7 +141,47 @@ function ActiveWorkout({ draft, logs, homeOnly }: { draft: WorkoutDraft; logs: W
           const last = lastSetsOf(logs, ex.exerciseId);
           const lastText = last ? last.map((s) => (s.weight > 0 ? `${fmt(s.weight)}×${s.reps}` : `${s.reps}`)).join(', ') : null;
           return (
-            <Card key={`${ex.exerciseId}-${ei}`} title={exerciseName(ex.exerciseId)} sub={`목표 ${ex.target}${lastText ? ` · 지난번 ${lastText}` : ''}`}>
+            <Card
+              key={`${ex.exerciseId}-${ei}`}
+              title={exerciseName(ex.exerciseId)}
+              sub={`목표 ${ex.target}${lastText ? ` · 지난번 ${lastText}` : ''}`}
+              action={
+                <button className="icon-btn" onClick={() => setTools(tools === ei ? null : ei)} aria-expanded={tools === ei} aria-label={`${exerciseName(ex.exerciseId)} 조정`}>
+                  ⋯
+                </button>
+              }
+            >
+              {tools === ei && (
+                <div className="ex-tools">
+                  <div className="row wrap" style={{ gap: 6 }}>
+                    <button className="btn sm" disabled={ei === 0} onClick={() => (edit(moveInDraft(draft, ei, -1)), setTools(ei - 1))}>
+                      ↑ 먼저 하기
+                    </button>
+                    <button className="btn sm" disabled={ei === draft.exercises.length - 1} onClick={() => (edit(moveInDraft(draft, ei, 1)), setTools(ei + 1))}>
+                      ↓ 나중에 하기
+                    </button>
+                    <button className="btn sm danger" onClick={() => removeEx(ei)}>
+                      오늘 빼기
+                    </button>
+                  </div>
+                  {ex.sets.some((s) => s.reps.trim()) ? (
+                    <p className="tiny muted">이미 횟수를 적은 종목은 교체할 수 없습니다. 빼고 새로 더하세요.</p>
+                  ) : (
+                    <ExercisePicker
+                      label={`${exerciseName(ex.exerciseId)} 교체`}
+                      placeholder="다른 종목으로 교체 (기구가 비었을 때 등)"
+                      homeOnly={homeOnly}
+                      replacing={ex.exerciseId}
+                      exclude={ids}
+                      onPick={(id) => {
+                        const next = replaceInDraft(draft, ei, id, logs);
+                        if (next) edit(next);
+                        setTools(null);
+                      }}
+                    />
+                  )}
+                </div>
+              )}
               <div className="effort-line tiny">
                 <span>
                   강도 <b>{effortText(ex.exerciseId, draft.deload)}</b>
@@ -162,6 +226,28 @@ function ActiveWorkout({ draft, logs, homeOnly }: { draft: WorkoutDraft; logs: W
           );
         })}
       </div>
+
+      <Card title="종목 더하기" sub="오늘만 더하거나, 아래에서 루틴에도 저장할 수 있습니다">
+        <ExercisePicker label="오늘 운동에 종목 추가" placeholder="+ 종목 추가" homeOnly={homeOnly} exclude={ids} onPick={(id) => edit(addToDraft(draft, id, logs))} />
+      </Card>
+
+      {routineDay && (changed || savedToRoutine) && (
+        <div className="notice">
+          {savedToRoutine ? (
+            <>오늘 구성을 루틴의 「{routineDay.name}」에 저장했습니다. 다음부터 이 구성으로 시작합니다.</>
+          ) : (
+            <>
+              오늘 구성이 루틴에 저장된 「{routineDay.name}」 구성과 다릅니다. 오늘만 이렇게 하려면 그대로 두고, 다음에도 쓰려면 루틴에 저장하세요.
+              {draft.deload ? ' 디로드라 줄인 세트 수는 저장하지 않습니다.' : ''}
+              <div style={{ marginTop: 8 }}>
+                <button className="btn sm" onClick={saveToRoutine}>
+                  이 구성을 루틴에 저장
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       {error && <div className="notice error">{error}</div>}
       <div className="row">
@@ -232,7 +318,7 @@ export default function Log() {
   const [deloadChoice, setDeloadChoice] = useState<boolean | null>(null);
   const deload = deloadChoice ?? !!opts.deload;
 
-  if (draft) return <ActiveWorkout draft={draft} logs={logs} homeOnly={data.profile?.equipment === 'home'} />;
+  if (draft) return <ActiveWorkout draft={draft} logs={logs} homeOnly={data.profile?.equipment === 'home'} routine={data.routine} />;
 
   const nextIdx = routine ? nextDayIndex(routine, logs) : 0;
   const thisWeek = weeks[weeks.length - 1]!;

@@ -104,16 +104,18 @@ export default function Home() {
               action={<span className="chip solid">{data.draft ? data.draft.dayName : nextDay.name}</span>}
             >
               <ul className="list small">
-                {nextDay.exercises.slice(0, 6).map((ex, i) => (
-                  <li key={i} className="row between" style={{ padding: '7px 0' }}>
-                    <span>{exerciseName(ex.exerciseId)}</span>
-                    <span className="muted">{prescription(ex.exerciseId, ex.sets, ex.reps)}</span>
-                  </li>
-                ))}
+                {(data.draft ? data.draft.exercises.map((x) => ({ id: x.exerciseId, text: x.target })) : nextDay.exercises.map((x) => ({ id: x.exerciseId, text: prescription(x.exerciseId, x.sets, x.reps) })))
+                  .slice(0, 6)
+                  .map((ex, i) => (
+                    <li key={i} className="row between" style={{ padding: '7px 0' }}>
+                      <span>{exerciseName(ex.id)}</span>
+                      <span className="muted">{ex.text}</span>
+                    </li>
+                  ))}
               </ul>
-              {nextDay.exercises.length > 6 && (
+              {(data.draft?.exercises.length ?? nextDay.exercises.length) > 6 && (
                 <p className="tiny muted" style={{ marginTop: 6 }}>
-                  외 {nextDay.exercises.length - 6}종목
+                  외 {(data.draft?.exercises.length ?? nextDay.exercises.length) - 6}종목
                 </p>
               )}
               <button
@@ -126,6 +128,19 @@ export default function Home() {
               >
                 {data.draft ? '이어서 기록하기' : '운동 시작'}
               </button>
+              <div className="row wrap" style={{ gap: 6, marginTop: 8, justifyContent: 'center' }}>
+                {!data.draft && (
+                  <a className="btn ghost sm" href="#/log">
+                    다른 날 고르기
+                  </a>
+                )}
+                <a className="btn ghost sm" href="#/routine">
+                  루틴 고치기
+                </a>
+              </div>
+              <p className="tiny muted" style={{ marginTop: 6, textAlign: 'center' }}>
+                운동을 시작한 뒤에도 종목을 더하거나 바꾸고, 순서를 바꿀 수 있습니다.
+              </p>
             </Card>
           ) : (
             <Empty

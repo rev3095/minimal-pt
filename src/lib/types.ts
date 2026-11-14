@@ -124,6 +124,8 @@ export interface WorkoutLog {
 export interface WorkoutDraft {
   date: string;
   dayName: string;
+  /** 시작한 루틴 날의 id. 오늘 바꾼 구성을 루틴에 저장할 때 쓴다(예전 초안에는 없다) */
+  dayId?: string;
   deload?: boolean;
   blockWeek?: BlockWeek;
   exercises: {
@@ -131,6 +133,8 @@ export interface WorkoutDraft {
     target: string;
     /** 점진적 과부하 안내 (progression.ts). 예전 초안에는 없다. */
     hint?: { kind: 'first' | 'increase' | 'hold' | 'reduce'; message: string };
+    /** 루틴의 반복 범위(블록·디로드 조정 전). 루틴에 저장할 때 쓴다 */
+    reps?: [number, number];
     sets: { weight: string; reps: string }[];
   }[];
 }

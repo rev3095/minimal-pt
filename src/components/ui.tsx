@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export function Card({ title, sub, action, children, className = '' }: { title?: string; sub?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
+export function Card({ title, sub, action, children, className = '' }: { title?: ReactNode; sub?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={`card ${className}`}>
       {(title || action) && (

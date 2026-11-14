@@ -6,3 +6,6 @@ dist
 
 # 글자 인식 엔진 파일 (scripts/copy-ocr-assets.mjs 가 node_modules 에서 복사)
 public/ocr/
+
+# 다른 세션 작업 폴더
+.claude/worktrees/

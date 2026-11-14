@@ -1,17 +1,19 @@
 import { useMemo, useState } from 'react';
 import { MeterRow } from '../components/charts';
+import { ExercisePicker } from '../components/ExercisePicker';
 import { HowTo } from '../components/HowTo';
 import { Card, Empty, Segmented, StatusChip, type Tone } from '../components/ui';
 import type { BodyAnalysis } from '../lib/body';
 import { useDerived } from '../lib/derived';
 import { evaluateRoutine, sessionsPerWeek, type RoutineEvaluation, type Status } from '../lib/evaluate';
-import { EXERCISES, exerciseById, exerciseName, prescription } from '../lib/exercises';
+import { exerciseById, exerciseName, prescription } from '../lib/exercises';
 import { GOAL_DESC, GOAL_LABEL, MUSCLES, MUSCLE_LABEL, isoDate, longDate, round, uid, weekStart } from '../lib/format';
 import { BLOCK, blockAdvice, blockWeekOf, nextBlockStart } from '../lib/periodization';
 import { sourceById, sourcesIn } from '../lib/sources';
 
 const SOURCES = sourcesIn('training');
 import { adaptProgram, withAdaptation } from '../lib/adapt';
+import { SETS_RANGE, defaultReps, move, patchInDay, replaceInDay } from '../lib/customize';
 import { CARDIO_BY_GOAL, WHO_CARDIO_MAX, WHO_CARDIO_MIN, cardioMinutes, recommendPrograms, toRoutine, type Program, type Recommendation } from '../lib/programs';
 import { PURPOSE_LABEL, volumePlan, type Purpose, type VolumePlan } from '../lib/volume';
 import { actions } from '../lib/store';
@@ -288,68 +290,170 @@ function VolumeCard({ ev }: { ev: RoutineEvaluation }) {
   );
 }
 
-function DayEditor({ day, onChange, onRemove, homeOnly }: { day: RoutineDay; onChange: (d: RoutineDay) => void; onRemove: () => void; homeOnly: boolean }) {
-  const [adding, setAdding] = useState('');
-  const setSets = (i: number, delta: number) =>
-    onChange({ ...day, exercises: day.exercises.map((ex, j) => (j === i ? { ...ex, sets: Math.max(1, Math.min(8, ex.sets + delta)) } : ex)) });
-  const remove = (i: number) => onChange({ ...day, exercises: day.exercises.filter((_, j) => j !== i) });
-  const add = (id: string) => {
-    if (!id) return;
-    onChange({ ...day, exercises: [...day.exercises, { exerciseId: id, sets: 3, reps: exerciseById(id)?.timed ? [30, 60] : [8, 12] }] });
-    setAdding('');
+function RepsEditor({ ex, onChange }: { ex: RoutineDay['exercises'][number]; onChange: (reps: [number, number]) => void }) {
+  const timed = !!exerciseById(ex.exerciseId)?.timed;
+  const unit = timed ? '초' : '회';
+  const step = timed ? 5 : 1;
+  const [lo, hi] = ex.reps;
+  const name = exerciseName(ex.exerciseId);
+  return (
+    <div className="row wrap" style={{ gap: 12 }}>
+      <div className="stepper" role="group" aria-label={`${name} 최소 ${unit}`}>
+        <span className="tiny muted">최소</span>
+        <button className="icon-btn" onClick={() => onChange([lo - step, hi])} aria-label={`${name} 최소 ${unit} 줄이기`}>
+          −
+        </button>
+        <b>{lo}</b>
+        <button className="icon-btn" onClick={() => onChange([lo + step, Math.max(hi, lo + step)])} aria-label={`${name} 최소 ${unit} 늘리기`}>
+          +
+        </button>
+      </div>
+      <div className="stepper" role="group" aria-label={`${name} 최대 ${unit}`}>
+        <span className="tiny muted">최대</span>
+        <button className="icon-btn" onClick={() => onChange([Math.min(lo, hi - step), hi - step])} aria-label={`${name} 최대 ${unit} 줄이기`}>
+          −
+        </button>
+        <b>{hi}</b>
+        <button className="icon-btn" onClick={() => onChange([lo, hi + step])} aria-label={`${name} 최대 ${unit} 늘리기`}>
+          +
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function DayEditor({
+  day,
+  onChange,
+  onRemove,
+  onMove,
+  onDuplicate,
+  first,
+  last,
+  homeOnly,
+}: {
+  day: RoutineDay;
+  onChange: (d: RoutineDay) => void;
+  onRemove: () => void;
+  onMove: (dir: -1 | 1) => void;
+  onDuplicate?: () => void;
+  first: boolean;
+  last: boolean;
+  homeOnly: boolean;
+}) {
+  const [open, setOpen] = useState<number | null>(null);
+  const [renaming, setRenaming] = useState(false);
+  const remove = (i: number) => {
+    onChange({ ...day, exercises: day.exercises.filter((_, j) => j !== i) });
+    setOpen(null);
   };
-  const options = EXERCISES.filter((x) => (!homeOnly || x.home) && !day.exercises.some((e) => e.exerciseId === x.id));
+  const moveEx = (i: number, dir: -1 | 1) => {
+    onChange({ ...day, exercises: move(day.exercises, i, dir) });
+    setOpen(i + dir);
+  };
+  const add = (id: string) => onChange({ ...day, exercises: [...day.exercises, { exerciseId: id, sets: 3, reps: defaultReps(id) }] });
   const totalSets = day.exercises.reduce((a, x) => a + x.sets, 0);
+  const ids = day.exercises.map((x) => x.exerciseId);
 
   return (
     <Card
-      title={day.name}
+      title={
+        renaming ? (
+          <input
+            className="input sm"
+            style={{ textAlign: 'left', maxWidth: 220 }}
+            autoFocus
+            defaultValue={day.name}
+            aria-label="운동일 이름"
+            maxLength={20}
+            onBlur={(e) => {
+              const v = e.target.value.trim();
+              if (v && v !== day.name) onChange({ ...day, name: v });
+              setRenaming(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur();
+              if (e.key === 'Escape') setRenaming(false);
+            }}
+          />
+        ) : (
+          day.name
+        )
+      }
       sub={`${day.exercises.length}종목 · ${totalSets}세트 · 약 ${Math.round(totalSets * 2.5 + day.exercises.length * 2)}분`}
       action={
+        <div className="row" style={{ gap: 4 }}>
+          <button className="icon-btn" onClick={() => onMove(-1)} disabled={first} aria-label={`${day.name} 앞으로`}>
+            ↑
+          </button>
+          <button className="icon-btn" onClick={() => onMove(1)} disabled={last} aria-label={`${day.name} 뒤로`}>
+            ↓
+          </button>
+        </div>
+      }
+    >
+      {day.exercises.map((ex, i) => {
+        const name = exerciseName(ex.exerciseId);
+        const isOpen = open === i;
+        return (
+          <div className="ex-block" key={`${ex.exerciseId}-${i}`}>
+            <div className="ex-row">
+              <div className="grow">
+                <div className="name">{name}</div>
+                <div className="tiny muted">
+                  {prescription(ex.exerciseId, ex.sets, ex.reps)} · {MUSCLE_LABEL[exerciseById(ex.exerciseId)?.primary ?? 'core']}
+                </div>
+                <HowTo exerciseId={ex.exerciseId} homeOnly={homeOnly} label="방법" />
+              </div>
+              <div className="stepper" role="group" aria-label={`${name} 세트 수`}>
+                <button className="icon-btn" onClick={() => onChange(patchInDay(day, i, { sets: ex.sets - 1 }))} disabled={ex.sets <= SETS_RANGE[0]} aria-label={`${name} 세트 줄이기`}>
+                  −
+                </button>
+                <b>{ex.sets}</b>
+                <button className="icon-btn" onClick={() => onChange(patchInDay(day, i, { sets: ex.sets + 1 }))} disabled={ex.sets >= SETS_RANGE[1]} aria-label={`${name} 세트 늘리기`}>
+                  +
+                </button>
+              </div>
+              <button className="icon-btn" onClick={() => setOpen(isOpen ? null : i)} aria-expanded={isOpen} aria-label={`${name} 조정`}>
+                ⋯
+              </button>
+            </div>
+            {isOpen && (
+              <div className="ex-tools">
+                <RepsEditor ex={ex} onChange={(reps) => onChange(patchInDay(day, i, { reps }))} />
+                <div className="row wrap" style={{ gap: 6 }}>
+                  <button className="btn sm" onClick={() => moveEx(i, -1)} disabled={i === 0}>
+                    ↑ 위로
+                  </button>
+                  <button className="btn sm" onClick={() => moveEx(i, 1)} disabled={i === day.exercises.length - 1}>
+                    ↓ 아래로
+                  </button>
+                  <button className="btn sm danger" onClick={() => remove(i)}>
+                    빼기
+                  </button>
+                </div>
+                <ExercisePicker label={`${name} 교체`} placeholder="다른 종목으로 교체" homeOnly={homeOnly} replacing={ex.exerciseId} exclude={ids} onPick={(id) => onChange(replaceInDay(day, i, id))} />
+              </div>
+            )}
+          </div>
+        );
+      })}
+      <div style={{ marginTop: 10 }}>
+        <ExercisePicker label="종목 추가" placeholder="+ 종목 추가" homeOnly={homeOnly} exclude={ids} onPick={add} />
+      </div>
+      <div className="row wrap" style={{ gap: 6, marginTop: 10 }}>
+        <button className="btn ghost sm" onClick={() => setRenaming(true)}>
+          이름 바꾸기
+        </button>
+        {onDuplicate && (
+          <button className="btn ghost sm" onClick={onDuplicate}>
+            복제
+          </button>
+        )}
         <button className="btn ghost sm danger" onClick={onRemove}>
           날 삭제
         </button>
-      }
-    >
-      {day.exercises.map((ex, i) => (
-        <div className="ex-row" key={`${ex.exerciseId}-${i}`}>
-          <div className="grow">
-            <div className="name">{exerciseName(ex.exerciseId)}</div>
-            <div className="tiny muted">
-              {prescription(ex.exerciseId, ex.sets, ex.reps)} · {MUSCLE_LABEL[exerciseById(ex.exerciseId)?.primary ?? 'core']}
-            </div>
-            <HowTo exerciseId={ex.exerciseId} homeOnly={homeOnly} label="방법" />
-          </div>
-          <div className="stepper" aria-label={`${exerciseName(ex.exerciseId)} 세트 수`}>
-            <button className="icon-btn" onClick={() => setSets(i, -1)} disabled={ex.sets <= 1} aria-label="세트 줄이기">
-              −
-            </button>
-            <b>{ex.sets}</b>
-            <button className="icon-btn" onClick={() => setSets(i, 1)} disabled={ex.sets >= 8} aria-label="세트 늘리기">
-              +
-            </button>
-          </div>
-          <button className="icon-btn" onClick={() => remove(i)} aria-label={`${exerciseName(ex.exerciseId)} 삭제`}>
-            ✕
-          </button>
-        </div>
-      ))}
-      <select className="select" style={{ marginTop: 10 }} value={adding} onChange={(e) => add(e.target.value)} aria-label="종목 추가">
-        <option value="">+ 종목 추가</option>
-        {MUSCLES.map((m) => {
-          const list = options.filter((x) => x.primary === m);
-          if (!list.length) return null;
-          return (
-            <optgroup key={m} label={MUSCLE_LABEL[m]}>
-              {list.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.name}
-                </option>
-              ))}
-            </optgroup>
-          );
-        })}
-      </select>
+      </div>
     </Card>
   );
 }
@@ -537,7 +641,7 @@ export default function Routine() {
       <div className="page-head" style={{ marginTop: 10 }}>
         <div>
           <h1 style={{ fontSize: 18 }}>운동일 구성</h1>
-          <p>세트 수와 종목을 바꾸면 위 평가가 바로 다시 계산됩니다.</p>
+          <p>세트 수·반복 범위·종목·순서를 바꾸면 위 평가가 바로 다시 계산됩니다. 종목 옆 ⋯ 를 누르면 반복 범위·순서·교체를 고칠 수 있습니다.</p>
         </div>
       </div>
       <div className="cols">
@@ -546,6 +650,14 @@ export default function Routine() {
             key={d.id}
             day={d}
             homeOnly={homeOnly}
+            first={i === 0}
+            last={i === routine.days.length - 1}
+            onMove={(dir) => update({ ...routine, days: move(routine.days, i, dir) })}
+            onDuplicate={
+              routine.days.length < 7
+                ? () => update({ ...routine, days: [...routine.days.slice(0, i + 1), { ...d, id: uid(), name: `${d.name} 복사`, exercises: d.exercises.map((x) => ({ ...x })) }, ...routine.days.slice(i + 1)] })
+                : undefined
+            }
             onChange={(nd) => update({ ...routine, days: routine.days.map((x, j) => (j === i ? nd : x)) })}
             onRemove={() => {
               if (confirm(`${d.name}을(를) 루틴에서 뺄까요?`)) update({ ...routine, days: routine.days.filter((_, j) => j !== i) });

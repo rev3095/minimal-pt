@@ -1078,3 +1078,13 @@ main h1:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+/* ───────── 루틴·오늘의 운동 직접 수정 ───────── */
+.ex-block + .ex-block {
+  border-top: 1px solid var(--grid);
+}
+.ex-tools {
+  display: grid;
+  gap: 10px;
+  padding: 4px 0 12px;
+}

@@ -127,6 +127,28 @@ describe('샘플 데이터로 주요 화면', () => {
     expect(screen.getByText(/주 3회 · 2개 운동일 교대/)).toBeTruthy();
   });
 
+  it('루틴 종목의 반복 범위를 고치고, 오늘 운동에 종목을 더해 루틴에 저장한다', async () => {
+    const u = user();
+    act(() => actions.signInDemo());
+    await goTo('routine');
+    render(<App />);
+    const tools = await screen.findAllByRole('button', { name: / 조정$/ });
+    await u.click(tools[0]!);
+    const [up] = screen.getAllByRole('button', { name: /최대 회 늘리기$/ });
+    await u.click(up!);
+    expect(screen.getByRole('combobox', { name: / 교체$/ })).toBeTruthy();
+
+    act(() => actions.setDraft(null));
+    await goTo('log');
+    const startCard = (await screen.findByText('운동 시작')).closest('section')!;
+    await u.click(within(startCard).getAllByRole('button').find((b) => b.textContent?.includes('다음 차례'))!);
+    await u.selectOptions(await screen.findByRole('combobox', { name: '오늘 운동에 종목 추가' }), 'plank');
+    expect(await screen.findByText(/구성과 다릅니다/)).toBeTruthy();
+    await u.click(screen.getByRole('button', { name: '이 구성을 루틴에 저장' }));
+    expect(await screen.findByText(/에 저장했습니다/)).toBeTruthy();
+    act(() => actions.setDraft(null));
+  });
+
   it('인바디 화면은 사진 판독을 숨기고 직접 입력만 보인다', async () => {
     const u = user();
     act(() => actions.signInDemo());
