@@ -3,6 +3,7 @@ import { Icon, Logo } from './components/ui';
 import { useRoute, type Route } from './lib/router';
 import { useStore } from './lib/store';
 import Compare from './pages/Compare';
+import Diet from './pages/Diet';
 import Guide from './pages/Guide';
 import Home from './pages/Home';
 import InBody from './pages/InBody';
@@ -23,8 +24,8 @@ const TABS: { route: Route; label: string; icon: 'home' | 'body' | 'routine' | '
   { route: 'compare', label: '비교', icon: 'compare' },
 ];
 
-const PAGES: Record<Route, React.ComponentType> = { home: Home, inbody: InBody, routine: Routine, log: Log, guide: Guide, compare: Compare, settings: Settings, wiki: Wiki };
-const TITLE: Record<Route, string> = { home: '홈', inbody: '인바디', routine: '루틴', log: '기록', guide: '가이드', compare: '비교', settings: '설정', wiki: '운동 백과' };
+const PAGES: Record<Route, React.ComponentType> = { home: Home, inbody: InBody, routine: Routine, log: Log, guide: Guide, compare: Compare, settings: Settings, wiki: Wiki, diet: Diet };
+const TITLE: Record<Route, string> = { home: '홈', inbody: '인바디', routine: '루틴', log: '기록', guide: '가이드', compare: '비교', settings: '설정', wiki: '운동 백과', diet: '식단 기록' };
 
 /**
  * 화면이 바뀌면 브라우저 탭 제목을 바꾸고, 키보드·화면 낭독기 사용자를 위해 새 화면의 제목(h1)으로 초점을 옮긴다.

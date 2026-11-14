@@ -96,7 +96,7 @@ function ImportBackup() {
 
   const apply = async (mode: 'merge' | 'replace') => {
     if (!parsed) return;
-    if (mode === 'replace' && !confirm('지금 기기의 프로필·인바디·루틴·운동 기록을 백업 파일 내용으로 바꿀까요? 지금 데이터는 사라집니다.')) return;
+    if (mode === 'replace' && !confirm('지금 기기의 프로필·인바디·루틴·운동·식단 기록을 백업 파일 내용으로 바꿀까요? 지금 데이터는 사라집니다.')) return;
     const { mergeData } = await loadBackup();
     actions.importData(mode === 'merge' ? mergeData(getState().data, parsed.data) : parsed.data);
     setParsed(null);
@@ -115,7 +115,7 @@ function ImportBackup() {
       {s && (
         <div className="stack small" style={{ gap: 8 }}>
           <p className="dim">
-            {s.exportedAt ? `${s.exportedAt.slice(0, 10)}에 내보낸 파일 · ` : ''}인바디 {s.inbody}건 · 운동 기록 {s.logs}건{s.hasProfile ? ' · 프로필' : ''}
+            {s.exportedAt ? `${s.exportedAt.slice(0, 10)}에 내보낸 파일 · ` : ''}인바디 {s.inbody}건 · 운동 기록 {s.logs}건{s.diet ? ` · 식단 ${s.diet}일` : ''}{s.hasProfile ? ' · 프로필' : ''}
             {s.hasRoutine ? ' · 루틴' : ''}
           </p>
           <div className="row" style={{ gap: 8 }}>
@@ -126,7 +126,7 @@ function ImportBackup() {
               덮어쓰기
             </button>
           </div>
-          <p className="tiny muted">합치기는 겹치지 않는 인바디·운동 기록만 더하고, 프로필·루틴은 지금 것을 유지합니다.</p>
+          <p className="tiny muted">합치기는 겹치지 않는 인바디·운동 기록과 지금 기록이 없는 날의 식단만 더하고, 프로필·루틴·식단 목표는 지금 것을 유지합니다.</p>
         </div>
       )}
     </>

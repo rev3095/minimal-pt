@@ -3,7 +3,8 @@
 import { useSyncExternalStore } from 'react';
 import { demoData } from './demo';
 import { uid } from './format';
-import { emptyData, type Account, type InBodyRecord, type Profile, type Routine, type UserData, type WorkoutDraft, type WorkoutLog } from './types';
+import { DEFAULT_MEALS, upsertFood } from './diet';
+import { emptyData, type Account, type CustomFood, type DietDay, type DietTemplate, type InBodyRecord, type MacroTargets, type Profile, type Routine, type UserData, type WorkoutDraft, type WorkoutLog } from './types';
 
 const SESSION_KEY = 'minimalpt.session';
 const dataKey = (accountId: string) => `minimalpt.data.${accountId}`;
@@ -96,6 +97,28 @@ export const actions = {
   },
   deleteLog(id: string) {
     patch({ logs: state.data.logs.filter((l) => l.id !== id) });
+  },
+  /** 하루 목표를 직접 정한다. null 이면 인바디 추천값으로 되돌린다 */
+  setDietTargets(dietTargets: MacroTargets | null) {
+    patch({ dietTargets });
+  },
+  /** 그날 식단을 저장한다(날짜당 하나). 음식이 없고 끼니도 기본 그대로면 기록을 지운다 */
+  saveDietDay(day: DietDay) {
+    const rest = (state.data.diet ?? []).filter((d) => d.date !== day.date);
+    const empty = day.meals.every((m) => m.items.length === 0) && day.meals.map((m) => m.name).join() === DEFAULT_MEALS.join();
+    patch({ diet: empty ? rest : byDate([...rest, day]) });
+  },
+  saveMyFood(food: CustomFood) {
+    patch({ myFoods: upsertFood(state.data.myFoods ?? [], food) });
+  },
+  deleteMyFood(id: string) {
+    patch({ myFoods: (state.data.myFoods ?? []).filter((f) => f.id !== id) });
+  },
+  saveDietTemplate(t: DietTemplate) {
+    patch({ dietTemplates: [...(state.data.dietTemplates ?? []).filter((x) => x.id !== t.id), t] });
+  },
+  deleteDietTemplate(id: string) {
+    patch({ dietTemplates: (state.data.dietTemplates ?? []).filter((x) => x.id !== id) });
   },
   resetData() {
     patch(emptyData());

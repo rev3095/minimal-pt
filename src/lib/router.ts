@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
-export type Route = 'home' | 'inbody' | 'routine' | 'log' | 'guide' | 'compare' | 'settings' | 'wiki';
-const ROUTES: Route[] = ['home', 'inbody', 'routine', 'log', 'guide', 'compare', 'settings', 'wiki'];
+export type Route = 'home' | 'inbody' | 'routine' | 'log' | 'guide' | 'compare' | 'settings' | 'wiki' | 'diet';
+const ROUTES: Route[] = ['home', 'inbody', 'routine', 'log', 'guide', 'compare', 'settings', 'wiki', 'diet'];
 
 const read = (): Route => {
   const name = location.hash.replace(/^#\/?/, '').split('?')[0];

@@ -1292,3 +1292,75 @@ main h1:focus-visible {
   background: var(--ink);
 }
 
+
+/* ───────── 식단 기록 ───────── */
+.macro-bars {
+  display: flex;
+  flex-direction: column;
+}
+.macro-row {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+}
+.macro-row .name {
+  font-size: 13px;
+}
+.macro-row .val {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  min-width: 96px;
+}
+.macro-row .val small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+.macro-row.over .val small {
+  color: var(--ink);
+  font-weight: 650;
+}
+.macro-bar {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--track);
+  overflow: hidden;
+}
+.macro-bar i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--accent);
+  border-radius: 4px;
+}
+/* 목표를 넘으면 막대 끝에 빗금: 색이 아니라 모양으로 구분 */
+.macro-row.over .macro-bar i {
+  background: repeating-linear-gradient(135deg, var(--ink) 0 4px, var(--muted) 4px 6px);
+}
+.entry-form {
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--field-border);
+}
+/* 음식 한 줄: 좁으면 버튼이 아랫줄로 내려간다 */
+.food-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.food-item .info {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.food-item .tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
