@@ -61,6 +61,18 @@ export default function Home() {
         </div>
       </div>
 
+      <a className="card entry-link" href="#/guide?tab=diet">
+        <div className="grow" style={{ minWidth: 0 }}>
+          <div className="title-lg">식단 가이드</div>
+          <p className="small dim">
+            목표 {targets.kcal.toLocaleString('ko-KR')}kcal · 탄 {targets.carbG}g · 단 {targets.proteinG}g · 지 {targets.fatG}g의 근거, 하루 식단 예시, 보충제·생활 습관
+          </p>
+        </div>
+        <span className="btn sm" aria-hidden>
+          보기 ›
+        </span>
+      </a>
+
       <div className="cols">
         <div className="stack">
           <Card>
@@ -100,14 +112,12 @@ export default function Home() {
               오늘 기록 {itemCount(todayDiet) ? `· 음식 ${itemCount(todayDiet)}개` : '· 아직 없음'}
             </div>
             <MacroBars total={eaten} targets={targets} />
-            <div className="row" style={{ gap: 8, marginTop: 12 }}>
-              <a className="btn primary grow sm" href="#/diet">
-                {itemCount(todayDiet) ? '식단 기록 이어서' : '오늘 식단 기록'}
-              </a>
-              <a className="btn grow sm" href="#/guide?tab=diet">
-                식단 예시 보기
-              </a>
-            </div>
+            <a className="btn primary block sm" style={{ marginTop: 12 }} href="#/diet">
+              식단 입력
+            </a>
+            <p className="tiny muted" style={{ marginTop: 6, textAlign: 'center' }}>
+              끼니별로 음식을 넣고 고치며, 목표 열량·탄단지도 직접 정합니다.
+            </p>
           </Card>
         </div>
 

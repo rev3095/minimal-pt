@@ -266,7 +266,31 @@ describe('샘플 데이터로 주요 화면', () => {
     await goTo('home');
     const card = (await screen.findByText('하루 섭취 가이드')).closest('section')!;
     expect(within(card).getByText('직접 정한 목표')).toBeTruthy();
-    expect(within(card).getByRole('link', { name: '식단 기록 이어서' })).toBeTruthy();
     expect(within(card).getAllByRole('progressbar').length).toBe(4);
+    expect(within(card).queryByText('식단 예시 보기')).toBeNull();
+
+    // 홈 → 식단 입력: 오늘 날짜의 식단 기록 화면
+    const input = within(card).getByRole('link', { name: '식단 입력' });
+    expect(input.getAttribute('href')).toBe('#/diet');
+    await u.click(input);
+    await goTo('diet');
+    expect(await screen.findByRole('heading', { level: 1, name: '식단 기록' })).toBeTruthy();
+    expect(screen.getByText(/^오늘 · 음식/)).toBeTruthy();
+
+    // 식단 화면 → 식단 가이드, 가이드 → 식단 입력
+    const toGuide = screen.getByRole('link', { name: /식단 가이드 보기/ });
+    expect(toGuide.getAttribute('href')).toBe('#/guide?tab=diet');
+    await goTo('guide?tab=diet');
+    expect(await screen.findByText('하루 식단 예시')).toBeTruthy();
+    expect(screen.getByRole('link', { name: '식단 입력' }).getAttribute('href')).toBe('#/diet');
+
+    // 홈 상단 → 식단 가이드
+    await goTo('home');
+    const top = await screen.findByRole('link', { name: /^식단 가이드/ });
+    expect(top.compareDocumentPosition(screen.getByText('하루 섭취 가이드')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(top.getAttribute('href')).toBe('#/guide?tab=diet');
+    await u.click(top);
+    await goTo('guide?tab=diet');
+    expect(await screen.findByText('하루 목표')).toBeTruthy();
   });
 });

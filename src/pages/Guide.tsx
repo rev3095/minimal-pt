@@ -83,7 +83,7 @@ function Diet() {
             sub={itemCount(todayDiet) ? `오늘 ${Math.round(eaten.kcal).toLocaleString('ko-KR')} / ${targets.kcal.toLocaleString('ko-KR')}kcal · 단백질 ${Math.round(eaten.protein)} / ${targets.proteinG}g` : '먹은 음식을 끼니별로 적고, 목표 열량·탄단지를 직접 정합니다'}
           >
             <a className="btn primary block" href="#/diet">
-              식단 기록하기
+              식단 입력
             </a>
             {custom && (
               <p className="tiny muted" style={{ marginTop: 8 }}>

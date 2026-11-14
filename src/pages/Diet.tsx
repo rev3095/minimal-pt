@@ -471,6 +471,9 @@ export default function Diet() {
           )}
         </div>
       </div>
+      <a className="btn sm ghost" style={{ alignSelf: 'flex-start', marginBottom: 8 }} href="#/guide?tab=diet">
+        식단 가이드 보기 ›
+      </a>
 
       <div className="cols">
         <div className="stack">
