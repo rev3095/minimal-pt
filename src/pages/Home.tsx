@@ -10,13 +10,17 @@ import { GOAL_DESC, GOAL_LABEL, fix1, isoDate, longDate, signed, weekStart } fro
 import { go } from '../lib/router';
 import { draftOptions, nextDayIndex, startDraft } from '../lib/session';
 import { actions } from '../lib/store';
+import { weekDots, weekMessage, weeklyGoal, weekStreak } from '../lib/stats';
 import { weeklyStats } from '../lib/training';
+import { WeekDots } from '../components/WeekDots';
 
 export default function Home() {
   const { account, data, profile, latest, previous, analysis, age, goal } = useDerived();
   const routine = data.routine;
   const evaluation = useMemo(() => (routine && profile ? evaluateRoutine(routine, profile.level, goal, age, analysis ?? undefined) : null), [routine, profile, goal, age, analysis]);
   const week = useMemo(() => weeklyStats(data.logs, 1)[0]!, [data.logs]);
+  const perWeek = routine ? sessionsPerWeek(routine) : weeklyGoal(null, profile?.daysPerWeek ?? 3);
+  const streak = useMemo(() => weekStreak(data.logs, perWeek), [data.logs, perWeek]);
 
   if (!latest || !analysis) {
     return (
@@ -179,9 +183,21 @@ export default function Home() {
             />
           )}
 
-          <Card title="이번 주" sub={`${longDate(weekStart(today))} 주`}>
+          <Card
+            title="이번 주"
+            sub={`${longDate(weekStart(today))} 주${streak.current > 0 ? ` · ${streak.current}주 연속 목표 달성` : ''}`}
+            action={
+              <a className="btn ghost sm" href="#/stats">
+                운동 현황 ›
+              </a>
+            }
+          >
+            <WeekDots dots={weekDots(data.logs, today)} />
+            <p className="small dim" style={{ margin: '8px 0 12px' }}>
+              {weekMessage(week.sessions, perWeek, today)}
+            </p>
             <div className="stats">
-              <Stat label="운동" value={week.sessions} unit={routine ? `/ ${sessionsPerWeek(routine)}회` : '회'} />
+              <Stat label="운동" value={week.sessions} unit={`/ ${perWeek}회`} />
               <Stat label="세트" value={week.sets} unit="세트" />
               <Stat label="루틴 점수" value={evaluation ? evaluation.score : '–'} unit={evaluation ? `점 · ${evaluation.grade}` : ''} />
             </div>

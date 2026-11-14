@@ -297,3 +297,47 @@ describe('샘플 데이터로 주요 화면', () => {
     expect(await screen.findByText('하루 목표')).toBeTruthy();
   });
 });
+
+describe('운동 현황', () => {
+  it('홈 → 현황: 이번 주 목표·연속 기록, 주별/월별 전환, 날짜를 누르면 그날 기록, 지난 기간 이동', async () => {
+    const u = user();
+    act(() => actions.signInDemo());
+    await goTo('home');
+    render(<App />);
+    await screen.findByText('샘플 사용자님의 오늘');
+    // 홈 '이번 주' 카드: 요일 점과 현황 연결
+    expect(screen.getByRole('list', { name: '이번 주 운동한 날' })).toBeTruthy();
+    const link = screen.getByRole('link', { name: '운동 현황 ›' });
+    expect(link.getAttribute('href')).toBe('#/stats');
+    await u.click(link);
+    await goTo('stats');
+
+    expect(await screen.findByRole('heading', { level: 1, name: '운동 현황' }, { timeout: 5000 })).toBeTruthy();
+    expect(document.title).toBe('운동 현황 · Minimal PT');
+    expect(screen.getByRole('img', { name: /이번 주 목표 4회 중 \d회/ })).toBeTruthy();
+    expect(screen.getByText('소모 칼로리(예상)')).toBeTruthy();
+    expect(screen.getByText('총 볼륨(무게×횟수)')).toBeTruthy();
+    expect(screen.getByText('요일별 기록')).toBeTruthy();
+    expect(screen.getByText('부위별 세트')).toBeTruthy();
+
+    // 월별 → 달력. 지난달로 옮기면 '이번 달로' 버튼이 생기고, 운동한 날을 누르면 그날 종목이 보인다
+    await u.click(screen.getByRole('button', { name: '월별' }));
+    expect(await screen.findByText('달력')).toBeTruthy();
+    await u.click(screen.getByRole('button', { name: '지난달' }));
+    expect(screen.getByRole('button', { name: '이번 달로' })).toBeTruthy();
+    const doneDay = within(screen.getByRole('grid'))
+      .getAllByRole('button')
+      .find((b) => /운동 \d회/.test(b.getAttribute('aria-label') ?? ''))!;
+    expect(doneDay).toBeTruthy();
+    await u.click(doneDay);
+    expect(doneDay.getAttribute('aria-pressed')).toBe('true');
+    const detail = document.querySelector<HTMLElement>('.day-detail')!;
+    expect(within(detail).getAllByRole('listitem').length).toBeGreaterThan(0);
+    expect(within(detail).getByText(/세트 · .*kcal/)).toBeTruthy();
+
+    await u.click(screen.getByRole('button', { name: '이번 달로' }));
+    expect(screen.queryByRole('button', { name: '이번 달로' })).toBeNull();
+    await u.click(screen.getByRole('button', { name: '주별' }));
+    expect(await screen.findByText('요일별 기록')).toBeTruthy();
+  });
+});

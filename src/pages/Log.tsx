@@ -332,6 +332,9 @@ export default function Log() {
           <h1>운동 기록</h1>
           <p>{logs.length ? `총 ${logs.length}회 기록` : '첫 운동을 기록해 보세요'}</p>
         </div>
+        <a className="btn sm" href="#/stats">
+          운동 현황 ›
+        </a>
       </div>
 
       <div className="cols">
@@ -389,7 +392,15 @@ export default function Log() {
             />
           )}
 
-          <Card title="주간 세트 수" sub="최근 8주 · 주 시작일 기준">
+          <Card
+            title="주간 세트 수"
+            sub="최근 8주 · 주 시작일 기준"
+            action={
+              <a className="btn ghost sm" href="#/stats?view=month">
+                달력 ›
+              </a>
+            }
+          >
             <div className="stats" style={{ marginBottom: 12 }}>
               <Stat label="이번 주 운동" value={thisWeek.sessions} unit="회" />
               <Stat label="이번 주 세트" value={thisWeek.sets} unit="세트" />
