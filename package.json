@@ -16,7 +16,8 @@
     "app:android": "npm run app:sync && cap open android",
     "app:ios": "npm run app:sync && cap open ios",
     "app:assets": "node scripts/make-app-assets.mjs && capacitor-assets generate --android --ios --iconBackgroundColor #000000 --iconBackgroundColorDark #000000 --splashBackgroundColor #ffffff --splashBackgroundColorDark #000000",
-    "app:apk": "npm run app:sync && cd android && gradlew assembleDebug"
+    "app:apk": "npm run app:sync && cd android && gradlew assembleDebug",
+    "build:artifact": "node scripts/build-artifact.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",
