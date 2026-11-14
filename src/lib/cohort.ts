@@ -5,10 +5,12 @@
 //   DXA 는 인바디(생체전기저항)보다 체지방률을 다소 높게 재는 경향이 있어, 화면에 그 점을 함께 알린다.
 // 골격근 비율: 공개된 국내 인바디 골격근량 연령별 통계가 없어, 같은 조사의 체지방률에서
 //   (100 − 체지방률) × 골격근/제지방 비(남 0.56, 여 0.53)로 환산했다. 환산값임을 화면에 표시한다.
-// 10대(만 19세 미만)와 훈련량·근력은 공개 통계가 없어 추정 참고치로 남겨 두고 그렇게 표시한다.
+// 10대(만 19세 미만) BMI는 2017 소아청소년 성장도표(growth.ts)의 같은 나이 중앙값을 쓴다.
+// 10대 체지방률·골격근 비율과 훈련량·근력은 공개 통계가 없어 추정 참고치로 남겨 두고 그렇게 표시한다.
 // 서버 연동 후에는 훈련량·근력을 실제 사용자 집계로 바꾸면 된다.
 import type { KeyLift } from './exercises';
 import { clamp } from './format';
+import { youthBmiDist } from './growth';
 import type { Sex } from './types';
 
 export type AgeBand = '10s' | '20s' | '30s' | '40s' | '50s' | '60s' | '70s';
@@ -48,6 +50,12 @@ export const SOURCE_SMM: CohortSource = {
   note: '골격근량을 직접 잰 국내 공개 통계가 없어, 같은 조사의 체지방률로 제지방 비율을 구하고 골격근 몫(남 56%, 여 53%)을 곱해 환산했습니다.',
 };
 
+export const SOURCE_GROWTH: CohortSource = {
+  isEstimate: false,
+  label: '2017 소아청소년 성장도표',
+  note: '질병관리청·대한소아과학회 2017 소아청소년 성장도표의 같은 나이·성별 BMI 중앙값입니다. 분포가 조금 치우쳐 있어 표준편차는 근삿값입니다.',
+};
+
 export const SOURCE_ESTIMATE: CohortSource = {
   isEstimate: true,
   label: '추정 참고치',
@@ -68,7 +76,7 @@ export interface Cohort {
   /** 체중 대비 추정 1RM 배수 */
   strength: Record<KeyLift, Dist>;
   /** 항목별 출처 */
-  sources: { body: CohortSource; smm: CohortSource; training: CohortSource };
+  sources: { body: CohortSource; bmi: CohortSource; smm: CohortSource; training: CohortSource };
 }
 
 /** 국민건강영양조사 2022 DXA: 체지방률·BMI [평균, 표준편차]. 70대 이상은 70–79세 값 */
@@ -91,7 +99,7 @@ const KNHANES: Record<Sex, Record<Exclude<AgeBand, '10s'>, { pbf: Dist; bmi: Dis
   },
 };
 
-/** 10대: 공개 통계 없음(추정) */
+/** 10대 체지방률: 공개 통계 없음(추정). BMI는 성장도표를 쓰므로 여기 값은 쓰지 않는다 */
 const TEEN: Record<Sex, { pbf: Dist; bmi: Dist }> = {
   male: { pbf: [19, 6], bmi: [22.5, 3.6] },
   female: { pbf: [27, 6.2], bmi: [21.0, 3.2] },
@@ -134,12 +142,12 @@ export function getCohort(sex: Sex, age: number): Cohort {
     sex,
     label: `${AGE_BAND_LABEL[band]} ${sex === 'male' ? '남성' : '여성'}`,
     pbf: body.pbf,
-    bmi: body.bmi,
+    bmi: teen ? youthBmiDist(sex, age) : body.bmi,
     smmRatio: smmRatioFrom(body.pbf, sex),
     weeklySets: [tr.weeklySets[0] + setAdj, tr.weeklySets[1]],
     sessionsPerWeek: tr.sessions,
     strength: { squat: scale(base.squat), bench: scale(base.bench), deadlift: scale(base.deadlift), ohp: scale(base.ohp) },
-    sources: { body: teen ? SOURCE_ESTIMATE : SOURCE_KNHANES, smm: teen ? SOURCE_ESTIMATE : SOURCE_SMM, training: SOURCE_ESTIMATE },
+    sources: { body: teen ? SOURCE_ESTIMATE : SOURCE_KNHANES, bmi: teen ? SOURCE_GROWTH : SOURCE_KNHANES, smm: teen ? SOURCE_ESTIMATE : SOURCE_SMM, training: SOURCE_ESTIMATE },
   };
 }
 

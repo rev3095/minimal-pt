@@ -2,6 +2,7 @@
 // 표준값은 인바디 결과지가 쓰는 방식(신장 기준 표준 체중)을 근사한 추정치다.
 import type { Goal, InBodyRecord, Profile, Sex } from './types';
 import { parseDate, round } from './format';
+import { YOUTH_BMI_TEXT, youthBmi, type YouthBmi } from './growth';
 
 export type FatLevel = 'low' | 'normal' | 'over' | 'obese';
 export type MuscleLevel = 'low' | 'normal' | 'high';
@@ -42,6 +43,8 @@ export interface BodyAnalysis {
   targetKcal: number;
   /** 만 19세 미만(성장기) */
   youth: boolean;
+  /** 만 19세 미만: 2017 소아청소년 성장도표 BMI 판정 */
+  youthBmi?: YouthBmi;
   proteinG: number;
 }
 
@@ -149,8 +152,13 @@ export function analyze(profile: Profile, rec: InBodyRecord): BodyAnalysis {
 
   // 만 19세 미만: 성장기라 성인 체지방 기준으로 판정이 정확하지 않고, 열량을 줄이는 다이어트는 비만·섭식장애 위험을
   // 함께 키울 수 있어(aap2016) 목표 열량을 유지 열량 아래로 내리지 않는다.
-  const youth = isYouth(ageOf(profile, rec.date));
-  if (youth) {
+  const age = ageOf(profile, rec.date);
+  const youth = isYouth(age);
+  const yb = youth ? youthBmi(rec.weight / (h * h), profile.sex, age) : undefined;
+  if (yb) {
+    reasons.push(
+      `소아청소년 성장도표(2017) 기준 BMI는 만 ${yb.age}세 ${profile.sex === 'male' ? '남자' : '여자'} ${Math.round(yb.percentile)}백분위수로 ${YOUTH_BMI_TEXT[yb.status]}입니다(정상 ${yb.p5}–${yb.p85} 미만).`,
+    );
     reasons.push('성장기(만 19세 미만)라 체지방 판정은 성인 기준의 참고치이고, 열량을 줄이는 대신 유지 열량을 먹으며 활동량으로 조절합니다.');
   }
 
@@ -186,6 +194,7 @@ export function analyze(profile: Profile, rec: InBodyRecord): BodyAnalysis {
     tdee,
     targetKcal: Math.round((tdee * (youth ? Math.max(1, kcalFactor[goal]) : kcalFactor[goal])) / 10) * 10,
     youth,
+    youthBmi: yb,
     proteinG: Math.round((rec.weight * proteinPerKg[goal]) / 5) * 5,
   };
 }

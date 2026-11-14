@@ -92,7 +92,9 @@ export default function Compare() {
       </div>
 
       <div className="notice">
-        체성분은 {cohort.sources.body.isEstimate ? '공개 통계가 없는 연령대라 추정 참고치와' : '국민건강영양조사(질병관리청) 실측 평균과'}, 훈련량·근력은 공개 통계가 없어 추정 참고치와 비교합니다. 각 카드 아래에 출처를 적었습니다.
+        {cohort.sources.body.isEstimate
+          ? 'BMI는 2017 소아청소년 성장도표와, 체지방률·골격근 비율·훈련량·근력은 공개 통계가 없어 추정 참고치와 비교합니다.'
+          : '체성분은 국민건강영양조사(질병관리청) 실측 평균과, 훈련량·근력은 공개 통계가 없어 추정 참고치와 비교합니다.'} 각 카드 아래에 출처를 적었습니다.
         <div className="legend" style={{ marginTop: 8 }}>
           <span>
             <i className="key-you" /> 나
@@ -133,7 +135,7 @@ export default function Compare() {
             }
           />
           <StripRow label="BMI" mine={fmt(analysis.bmi)} avg={fmt(cohort.bmi[0])} value={analysis.bmi} dist={cohort.bmi} verdict={diffText(analysis.bmi - cohort.bmi[0], '')} />
-          <SourceNote sources={[cohort.sources.body, cohort.sources.smm]} />
+          <SourceNote sources={[cohort.sources.body, cohort.sources.bmi, cohort.sources.smm]} />
         </Card>
 
         <Card title="훈련량" sub={basis}>

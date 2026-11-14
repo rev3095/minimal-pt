@@ -145,7 +145,7 @@ function Diet() {
               </li>
             ))}
           </ul>
-          <Refs ids={analysis.youth ? ['aap2016'] : ['issn_creatine', 'issn_caffeine', 'issn2017']} />
+          <Refs ids={analysis.youth ? ['aap2016', 'mfds_caffeine2015'] : ['issn_creatine', 'issn_caffeine', 'issn2017']} />
         </Card>
         <Card title="생활 습관" sub="회복과 체중 관리의 기본">
           <ul className="list">

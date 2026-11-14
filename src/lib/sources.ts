@@ -34,7 +34,9 @@ export type SourceId =
   | 'aap2016'
   | 'roberts2020'
   | 'watson2018'
-  | 'knhanes2022';
+  | 'knhanes2022'
+  | 'kdca_growth2017'
+  | 'mfds_caffeine2015';
 
 export type SourceArea = 'training' | 'technique' | 'nutrition';
 
@@ -211,6 +213,22 @@ export const SOURCES: Source[] = [
     citation: 'Roberts BM, Nuckols G, Krieger JW. Sex Differences in Resistance Training: A Systematic Review and Meta-Analysis. J Strength Cond Res. 2020;34(5):1448-1460.',
     url: 'https://pubmed.ncbi.nlm.nih.gov/32218059/',
     usedFor: '근육 증가율·하체 근력 증가율은 남녀 비슷, 상체 상대 근력 증가는 여성이 더 큼 → 성별로 볼륨을 바꾸지 않음',
+  },
+  {
+    id: 'kdca_growth2017',
+    area: 'nutrition',
+    label: '2017 소아청소년 성장도표',
+    citation: 'Kim JH, Yun S, Hwang SS, et al. The 2017 Korean National Growth Charts for children and adolescents: development, improvement, and prospects. Korean J Pediatr. 2018;61(5):135-149. (질병관리청·대한소아과학회)',
+    url: 'https://doi.org/10.3345/kjp.2018.61.5.135',
+    usedFor: '만 19세 미만 BMI 판정(5 미만 저체중, 85–95 과체중, 95 이상 비만)과 비교 화면의 10대 BMI 중앙값',
+  },
+  {
+    id: 'mfds_caffeine2015',
+    area: 'nutrition',
+    label: '식약처 카페인 최대 일일섭취권고량',
+    citation: '식품의약품안전처. 우리나라 카페인 섭취 안전한 수준 – 카페인 섭취량 평가 결과. 2015-06-30. (성인 400mg, 임산부 300mg, 어린이·청소년 체중 1kg당 2.5mg 이하)',
+    url: 'https://impfood.mfds.go.kr/CFBBB02F02/getCntntsDetail?cntntsSn=281601',
+    usedFor: '청소년 보충제 안내의 카페인 상한(체중 1kg당 하루 2.5mg)',
   },
   {
     id: 'knhanes2022',

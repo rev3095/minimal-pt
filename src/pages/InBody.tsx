@@ -2,6 +2,7 @@ import { PHOTO_IMPORT_ENABLED } from '../lib/features';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MeterRow, TrendChart } from '../components/charts';
 import { Card, Field, NumberInput, Segmented, Stat, StatusChip, num, type Tone } from '../components/ui';
+import { YOUTH_BMI_TEXT } from '../lib/growth';
 import { FAT_LEVEL_TEXT, MUSCLE_LEVEL_TEXT, NORMAL_RANGE, PBF_RANGE, SHAPE_TEXT, pbfOf, validateInBody, type BodyAnalysis } from '../lib/body';
 import { useDerived } from '../lib/derived';
 import { fix1, fmt, isoDate, longDate, signed, uid } from '../lib/format';
@@ -271,6 +272,7 @@ function AnalysisCard({ rec, a, sex }: { rec: InBodyRecord; a: BodyAnalysis; sex
   const fatTone: Tone = a.fatLevel === 'normal' ? 'good' : a.fatLevel === 'obese' ? 'bad' : 'warn';
   const muscleTone: Tone = a.muscleLevel === 'low' ? 'warn' : 'good';
   const [pLo, pHi] = PBF_RANGE[sex];
+  const yb = a.youthBmi;
 
   return (
     <Card title="체성분 분석" sub={`${longDate(rec.date)} 측정 · 표준 대비`} action={<span className="chip solid">{SHAPE_TEXT[a.shape].title}</span>}>
@@ -284,10 +286,16 @@ function AnalysisCard({ rec, a, sex }: { rec: InBodyRecord; a: BodyAnalysis; sex
       <div className="row wrap" style={{ marginBottom: 10 }}>
         <StatusChip tone={fatTone}>체지방 {FAT_LEVEL_TEXT[a.fatLevel]}</StatusChip>
         <StatusChip tone={muscleTone}>근육 {MUSCLE_LEVEL_TEXT[a.muscleLevel]}</StatusChip>
+        {yb && <StatusChip tone={yb.status === 'normal' ? 'good' : yb.status === 'obese' ? 'bad' : 'warn'}>성장도표 BMI {YOUTH_BMI_TEXT[yb.status]}</StatusChip>}
       </div>
+      {yb && (
+        <p className="small dim" style={{ marginBottom: 10 }}>
+          만 {yb.age}세 {sex === 'male' ? '남자' : '여자'} 중 {Math.round(yb.percentile)}백분위수입니다(2017 소아청소년 성장도표). {(yb.status === 'over' || yb.status === 'obese') && a.fatLevel !== 'over' && a.fatLevel !== 'obese' && '체지방률은 높지 않아, 근육이 많아서 BMI가 높게 나온 것일 수 있습니다. '}성장기라 체지방률·표준 체중은 성인 기준의 참고치로만 보세요.
+        </p>
+      )}
       <div className="stats four">
-        <Stat label="체지방률" value={fix1(a.pbf)} unit="%" delta={`정상 ${pLo}–${pHi}%`} />
-        <Stat label="BMI" value={fix1(a.bmi)} delta="정상 18.5–23" />
+        <Stat label="체지방률" value={fix1(a.pbf)} unit="%" delta={yb ? `성인 기준 ${pLo}–${pHi}%` : `정상 ${pLo}–${pHi}%`} />
+        <Stat label="BMI" value={fix1(a.bmi)} delta={yb ? `또래 정상 ${yb.p5}–${yb.p85}` : '정상 18.5–23'} />
         <Stat label="제지방지수 FFMI" value={fix1(a.ffmi)} delta={`제지방 ${fmt(a.ffm)}kg`} />
         <Stat label="기초대사량" value={Math.round(a.bmr).toLocaleString('ko-KR')} unit="kcal" delta={rec.bmr ? '측정값' : '추정값'} />
       </div>
