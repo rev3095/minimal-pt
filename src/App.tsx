@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { Suspense, lazy, useEffect, useRef } from 'react';
 import { Icon, Logo } from './components/ui';
 import { useRoute, type Route } from './lib/router';
 import { useStore } from './lib/store';
@@ -11,6 +11,8 @@ import Login from './pages/Login';
 import Onboarding from './pages/Onboarding';
 import Routine from './pages/Routine';
 import Settings from './pages/Settings';
+// 운동 백과는 데이터가 커서 열 때 불러온다(서비스 워커가 미리 캐시하므로 오프라인에서도 열림)
+const Wiki = lazy(() => import('./pages/Wiki'));
 
 const TABS: { route: Route; label: string; icon: 'home' | 'body' | 'routine' | 'log' | 'guide' | 'compare' }[] = [
   { route: 'home', label: '홈', icon: 'home' },
@@ -21,8 +23,8 @@ const TABS: { route: Route; label: string; icon: 'home' | 'body' | 'routine' | '
   { route: 'compare', label: '비교', icon: 'compare' },
 ];
 
-const PAGES: Record<Route, React.ComponentType> = { home: Home, inbody: InBody, routine: Routine, log: Log, guide: Guide, compare: Compare, settings: Settings };
-const TITLE: Record<Route, string> = { home: '홈', inbody: '인바디', routine: '루틴', log: '기록', guide: '가이드', compare: '비교', settings: '설정' };
+const PAGES: Record<Route, React.ComponentType> = { home: Home, inbody: InBody, routine: Routine, log: Log, guide: Guide, compare: Compare, settings: Settings, wiki: Wiki };
+const TITLE: Record<Route, string> = { home: '홈', inbody: '인바디', routine: '루틴', log: '기록', guide: '가이드', compare: '비교', settings: '설정', wiki: '운동 백과' };
 
 /**
  * 화면이 바뀌면 브라우저 탭 제목을 바꾸고, 키보드·화면 낭독기 사용자를 위해 새 화면의 제목(h1)으로 초점을 옮긴다.
@@ -83,7 +85,7 @@ export default function App() {
           Minimal PT
         </a>
         {TABS.map((t) => (
-          <a key={t.route} className="tab" href={`#/${t.route}`} aria-current={route === t.route ? 'page' : undefined}>
+          <a key={t.route} className="tab" href={`#/${t.route}`} aria-current={route === t.route || (t.route === 'guide' && route === 'wiki') ? 'page' : undefined}>
             <Icon name={t.icon} />
             {t.label}
           </a>
@@ -94,7 +96,9 @@ export default function App() {
         </a>
       </nav>
       <main className="main" id="main" tabIndex={-1}>
-        <Page />
+        <Suspense fallback={<p className="small dim">불러오는 중…</p>}>
+          <Page />
+        </Suspense>
       </main>
     </div>
   );

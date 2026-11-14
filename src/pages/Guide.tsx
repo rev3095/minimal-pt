@@ -191,6 +191,11 @@ function Exercises() {
   const list = EXERCISES.filter((x) => x.primary === muscle && (!homeOnly || x.home));
   return (
     <>
+      <Card title="운동 백과" sub="근육별로 모든 종목의 자세 그림·자극 지점·횟수와 볼륨·예상 칼로리·강도·난이도를 찾아봅니다.">
+        <a className="btn block" href="#/wiki">
+          운동 백과 열기
+        </a>
+      </Card>
       <Card title="부위 선택" sub={homeOnly ? '집에서 할 수 있는 종목만 보여 줍니다' : `${EXERCISES.length}개 종목`}>
         <div className="row wrap" style={{ gap: 6 }}>
           {MUSCLES.map((m) => (
