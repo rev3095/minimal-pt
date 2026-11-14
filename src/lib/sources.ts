@@ -2,6 +2,8 @@
 // 아래 지침·메타분석의 처방 기준(빈도·주간 세트·부하)에 맞춰 직접 구성했다.
 // 기준과 감사 결과는 docs/ROUTINE_SOURCES.md 에 있다.
 
+import { WIKI_SOURCES } from './wikiSources';
+
 export type SourceId =
   | 'acsm2026'
   | 'acsm2009'
@@ -36,7 +38,38 @@ export type SourceId =
   | 'watson2018'
   | 'knhanes2022'
   | 'kdca_growth2017'
-  | 'mfds_caffeine2015';
+  | 'mfds_caffeine2015'
+  | WikiSourceId;
+
+/** 운동 백과(wiki.ts)에서 쓰는 종목별 근거 */
+export type WikiSourceId =
+  | 'schoenfeld2010'
+  | 'kubo2019'
+  | 'ridao2020'
+  | 'maeo2021'
+  | 'maeo2023'
+  | 'plotkin2023'
+  | 'contreras2015'
+  | 'escamilla2000'
+  | 'escamilla2001'
+  | 'escamilla2006'
+  | 'calatayud2015'
+  | 'kotarsky2018'
+  | 'snyder2009'
+  | 'lehman2004'
+  | 'oliveira2009'
+  | 'schoenfeld2015h'
+  | 'vandyk2019'
+  | 'riemann2011'
+  | 'kinoshita2023'
+  | 'mcgill2010'
+  | 'reinold2004'
+  | 'rom2020'
+  | 'pedrosa2022'
+  | 'andersen2018'
+  | 'campos2020'
+  | 'larsen2025'
+  | 'compendium2024';
 
 export type SourceArea = 'training' | 'technique' | 'nutrition';
 
@@ -329,6 +362,7 @@ export const SOURCES: Source[] = [
     url: 'https://www.korea.kr/news/policyNewsView.do?newsId=148886239',
     usedFor: '채소·과일 충분히, 덜 짜게·달게·기름지게, 물 충분히, 아침 거르지 않기, 술 절제',
   },
+  ...WIKI_SOURCES,
 ];
 
 export const sourcesIn = (area: SourceArea) => SOURCES.filter((s) => (s.area ?? 'training') === area);

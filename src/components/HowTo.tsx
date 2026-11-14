@@ -34,6 +34,9 @@ export function HowTo({ exerciseId, homeOnly = false, open = false, label = '자
           </ul>
         </div>
         {alts.length > 0 && <div className="tiny dim">대체 종목: {alts.map((a) => a.name).join(', ')}</div>}
+        <a className="tiny" href={`#/wiki?ex=${exerciseId}`}>
+          운동 백과에서 그림·자극 지점·처방 보기
+        </a>
       </div>
     </details>
   );

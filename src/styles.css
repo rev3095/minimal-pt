@@ -1088,3 +1088,207 @@ main h1:focus-visible {
   gap: 10px;
   padding: 4px 0 12px;
 }
+
+/* ───────── 운동 백과 (#/wiki) ─────────
+   자세 그림: 몸은 검은 윤곽선, 주동근은 검정, 협응근은 회색(배경 대비 3:1 이상), 먼 쪽 팔·다리는 옅은 윤곽 */
+:root {
+  --fig-syn: #8f8f8f;
+  --fig-far: #8f8f8f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fig-syn: #7a7a7a;
+    --fig-far: #6e6e6e;
+  }
+}
+.fig-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+.fig-strip.compact {
+  grid-template-columns: 1fr;
+}
+.fig {
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px 6px 4px;
+  background: var(--surface);
+}
+.fig svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+}
+.fig-strip.compact .fig {
+  border: 0;
+  padding: 0;
+}
+.fig-strip.compact svg {
+  max-height: 88px;
+}
+.fig figcaption {
+  color: var(--ink-2);
+  text-align: center;
+  margin-top: 2px;
+}
+.fig-out {
+  stroke: var(--ink);
+  stroke-linecap: round;
+  fill: none;
+}
+.fig-in {
+  stroke: var(--surface);
+  stroke-linecap: round;
+  fill: none;
+}
+.fig-far .fig-out {
+  stroke: var(--fig-far);
+}
+.fig-head {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 1.6;
+}
+.fig-mark {
+  fill: var(--ink);
+}
+.fig-mark2 {
+  fill: var(--fig-syn);
+}
+.fig-prop,
+.fig-prop * {
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  fill: none;
+  stroke-linecap: round;
+}
+.fig-prop.thick {
+  stroke-width: 3;
+}
+.fig-prop .thin {
+  stroke-width: 1;
+}
+.fig-prop circle {
+  fill: var(--surface);
+}
+.fig-gear * {
+  fill: var(--ink);
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+.fig-gear .hole {
+  fill: var(--surface);
+}
+.fig-gear .thin {
+  stroke-width: 2.5;
+  fill: none;
+}
+.fig-floor {
+  stroke: var(--axis);
+  stroke-width: 1.5;
+}
+.fig-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 6px;
+}
+.fig-legend .fig-sw {
+  display: inline-block;
+  width: 14px;
+  height: 8px;
+  border-radius: 4px;
+  vertical-align: middle;
+  margin-right: 2px;
+}
+.fig-legend .fig-sw.is-main {
+  background: var(--ink);
+}
+.fig-legend .fig-sw.is-syn {
+  background: var(--fig-syn);
+}
+.fig-legend .fig-sw.is-far {
+  border: 2px solid var(--fig-far);
+}
+.wiki-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.wiki-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  text-decoration: none;
+  background: var(--surface);
+  min-width: 0;
+}
+.wiki-tile:hover {
+  border-color: var(--ink);
+}
+.wiki-tile b {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.wiki-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.wiki-steps {
+  margin: 0;
+  padding-left: 22px;
+}
+.wiki-steps li {
+  margin: 4px 0;
+}
+.wiki-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.wiki-table th,
+.wiki-table td {
+  text-align: left;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.wiki-table th {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.wiki-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-2);
+  margin-bottom: 8px;
+}
+.wiki-crumbs a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.meter {
+  display: inline-flex;
+  gap: 2px;
+  vertical-align: middle;
+}
+.meter i {
+  width: 6px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1px solid var(--ink);
+}
+.meter i.on {
+  background: var(--ink);
+}
+

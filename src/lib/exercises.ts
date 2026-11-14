@@ -90,6 +90,58 @@ export const EXERCISES: Exercise[] = [
   e('crunch', '크런치', 'core', [], 'core', true, { bodyweight: true }),
   e('pelvic_tilt', '골반 기울이기', 'core', ['glutes'], 'core', true, { bodyweight: true }),
   e('bird_dog', '엎드려 팔다리 들기', 'core', ['glutes'], 'core', true, { bodyweight: true }),
+
+  // ── 운동 백과에서 더한 종목(근육별로 고르게). 기존 종목 뒤에 두어 자동 선택 순서를 바꾸지 않는다 ──
+  // 가슴
+  e('db_fly', '덤벨 플라이', 'chest', [], 'push', true),
+  e('pec_deck', '펙 덱 플라이', 'chest', [], 'push'),
+  e('decline_bench', '디클라인 벤치프레스', 'chest', ['triceps', 'shoulders'], 'push'),
+  // 등
+  e('tbar_row', 'T바 로우', 'back', ['biceps'], 'pull'),
+  e('chest_row', '체스트 서포티드 덤벨 로우', 'back', ['biceps', 'shoulders'], 'pull', true),
+  e('inverted_row', '인버티드 로우', 'back', ['biceps'], 'pull', false, { bodyweight: true }),
+  e('straight_pulldown', '스트레이트 암 풀다운', 'back', [], 'pull'),
+  e('shrug', '덤벨 슈러그', 'back', [], 'pull', true),
+  // 어깨
+  e('arnold', '아놀드 프레스', 'shoulders', ['triceps'], 'push', true),
+  e('cable_lateral', '케이블 레터럴 레이즈', 'shoulders', [], 'push'),
+  e('landmine_press', '랜드마인 프레스', 'shoulders', ['chest', 'triceps'], 'push'),
+  e('pike_pushup', '파이크 푸시업', 'shoulders', ['triceps'], 'push', true, { bodyweight: true }),
+  e('ext_rotation', '케이블 외회전', 'shoulders', [], 'pull'),
+  // 대퇴사두
+  e('hack_squat', '핵 스쿼트', 'quads', ['glutes'], 'legs'),
+  e('wall_sit', '월 싯', 'quads', [], 'legs', true, { bodyweight: true, timed: true }),
+  // 햄스트링
+  e('seated_curl', '시티드 레그 컬', 'hamstrings', [], 'legs'),
+  e('nordic', '노르딕 햄스트링 컬', 'hamstrings', [], 'legs', true, { bodyweight: true }),
+  e('good_morning', '굿모닝', 'hamstrings', ['glutes', 'back'], 'legs'),
+  e('sl_rdl', '한 발 루마니안 데드리프트', 'hamstrings', ['glutes', 'core'], 'legs', true),
+  // 둔근
+  e('kb_swing', '케틀벨 스윙', 'glutes', ['hamstrings', 'core'], 'legs', true),
+  e('sl_bridge', '한 발 글루트 브릿지', 'glutes', ['hamstrings'], 'legs', true, { bodyweight: true }),
+  e('kickback', '케이블 킥백', 'glutes', [], 'legs'),
+  e('hip_abduction', '힙 어브덕션 머신', 'glutes', [], 'legs'),
+  // 이두
+  e('preacher', '프리처 컬', 'biceps', [], 'pull'),
+  e('incline_curl', '인클라인 덤벨 컬', 'biceps', [], 'pull', true),
+  e('cable_curl', '케이블 컬', 'biceps', [], 'pull'),
+  e('concentration', '컨센트레이션 컬', 'biceps', [], 'pull', true),
+  // 삼두
+  e('bench_dip', '벤치 딥스', 'triceps', ['chest'], 'push', true, { bodyweight: true }),
+  e('diamond_pushup', '다이아몬드 푸시업', 'triceps', ['chest', 'shoulders'], 'push', true, { bodyweight: true }),
+  e('cable_oh_ext', '케이블 오버헤드 익스텐션', 'triceps', [], 'push'),
+  e('db_kickback', '덤벨 킥백', 'triceps', [], 'push', true),
+  // 종아리
+  e('seated_calf', '시티드 카프 레이즈', 'calves', [], 'legs'),
+  e('single_calf', '한 발 카프 레이즈', 'calves', [], 'legs', true),
+  e('press_calf', '레그 프레스 카프 레이즈', 'calves', [], 'legs'),
+  // 코어
+  e('side_plank', '사이드 플랭크', 'core', [], 'core', true, { bodyweight: true, timed: true }),
+  e('dead_bug', '데드버그', 'core', [], 'core', true, { bodyweight: true }),
+  e('ab_wheel', '앱 롤아웃', 'core', ['back'], 'core', true, { bodyweight: true }),
+  e('pallof', '팔로프 프레스', 'core', [], 'core'),
+  e('cable_crunch', '케이블 크런치', 'core', [], 'core'),
+  e('farmer_carry', '파머스 워크', 'core', ['back'], 'core', true, { timed: true }),
 ];
 
 const BY_ID = new Map(EXERCISES.map((x) => [x.id, x]));

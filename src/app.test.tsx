@@ -113,6 +113,38 @@ describe('샘플 데이터로 주요 화면', () => {
     expect(screen.getByText('운동 알림')).toBeTruthy();
   });
 
+  it('운동 백과: 근육 → 종목 상세(그림·자극 지점·처방·칼로리) → 루틴, 검색', async () => {
+    const u = user();
+    act(() => actions.signInDemo());
+    await goTo('guide');
+    render(<App />);
+    await u.click(await screen.findByRole('button', { name: '운동 방법' }));
+    await u.click(screen.getByRole('link', { name: '운동 백과 열기' }));
+    await goTo('wiki');
+    expect(await screen.findByRole('heading', { level: 1, name: '운동 백과' })).toBeTruthy();
+    expect(document.title).toBe('운동 백과 · Minimal PT');
+
+    await goTo('wiki?m=chest');
+    expect(await screen.findByText('주간 볼륨')).toBeTruthy();
+    expect(screen.getByText('해부')).toBeTruthy();
+
+    await goTo('wiki?ex=bench');
+    expect(await screen.findByRole('heading', { level: 1, name: '벤치프레스' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: /벤치프레스 1단계/ })).toBeTruthy();
+    expect(screen.getByText('자극 지점')).toBeTruthy();
+    expect(screen.getByText('횟수·세트·휴식')).toBeTruthy();
+    expect(screen.getByText(/3세트\(약 \d+분\) 약 \d+kcal/)).toBeTruthy();
+    expect(screen.getByText('이 종목이 들어간 루틴')).toBeTruthy();
+
+    await goTo('wiki?p=full3');
+    expect(await screen.findByText('구성 기준')).toBeTruthy();
+
+    await goTo('wiki');
+    await u.type(await screen.findByLabelText('종목·근육 찾기'), '광배근');
+    expect(await screen.findByText(/개 찾음/)).toBeTruthy();
+    expect(screen.getAllByText('풀업').length).toBeGreaterThan(0);
+  });
+
   it('해외 유명 루틴을 목적에 맞춰 보완해서 시작하면 교대 횟수가 표시된다', async () => {
     const u = user();
     act(() => actions.signInDemo());
