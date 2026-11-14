@@ -54,17 +54,33 @@ const log = z.object({
   blockWeek: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
 });
 
+const nutrients = { kcal: num, carb: num, protein: num, fat: num };
+const unit = z.string().max(20);
+const entry = z.object({ id: z.string(), name: z.string(), amount: num, unit, ...nutrients, base: z.object({ amount: num, ...nutrients }).optional() });
+const meal = z.object({ id: z.string(), name: z.string(), items: z.array(entry) });
+const dietDay = z.object({ id: z.string(), date, meals: z.array(meal) });
+const targets = z.object({ kcal: num, carbG: num, proteinG: num, fatG: num });
+const customFood = z.object({ id: z.string(), name: z.string(), amount: num, unit, ...nutrients });
+const template = z.object({ id: z.string(), name: z.string(), meals: z.array(meal) });
+
 const userData = z.object({
   profile: profile.nullable().default(null),
   inbody: z.array(inbody).default([]),
   routine: routine.nullable().default(null),
   logs: z.array(log).default([]),
+  // 식단 기록. 예전 백업에는 없다.
+  dietTargets: targets.nullable().default(null),
+  diet: z.array(dietDay).default([]),
+  myFoods: z.array(customFood).default([]),
+  dietTemplates: z.array(template).default([]),
   // 진행 중인 운동 초안은 기기마다 다르므로 가져오지 않는다.
 });
 
 export interface BackupSummary {
   inbody: number;
   logs: number;
+  /** 식단을 기록한 날 수 */
+  diet: number;
   hasProfile: boolean;
   hasRoutine: boolean;
   exportedAt?: string;
@@ -90,13 +106,14 @@ export function parseBackup(text: string): ParsedBackup {
     throw new Error(`Minimal PT 백업 형식이 아닙니다(${where} 항목이 맞지 않음).`);
   }
   const d = result.data;
-  if (!d.profile && d.inbody.length === 0 && d.logs.length === 0 && !d.routine) throw new Error('파일에 복원할 기록이 없습니다.');
+  if (!d.profile && d.inbody.length === 0 && d.logs.length === 0 && !d.routine && d.diet.length === 0) throw new Error('파일에 복원할 기록이 없습니다.');
   const data: UserData = { ...emptyData(), ...d, draft: null };
   return {
     data,
     summary: {
       inbody: d.inbody.length,
       logs: d.logs.length,
+      diet: d.diet.length,
       hasProfile: !!d.profile,
       hasRoutine: !!d.routine,
       exportedAt: wrapped && typeof wrapped.exportedAt === 'string' ? wrapped.exportedAt : undefined,
@@ -109,7 +126,10 @@ const byDate = <T extends { date: string }>(list: T[]) => [...list].sort((a, b) 
 /**
  * 현재 데이터에 백업을 합친다. 인바디·운동 기록은 id 기준으로 합치고(같은 id면 현재 것 유지),
  * 프로필·루틴은 현재 값이 있으면 그대로 둔다.
+ * 식단은 날짜 기준(같은 날이 있으면 현재 것 유지), 내 음식·템플릿은 id 기준으로 합치고, 목표는 현재 값을 지킨다.
  */
+const unionById = <T extends { id: string }>(a: T[], b: T[]) => [...a, ...b.filter((x) => !a.some((y) => y.id === x.id))];
+
 export function mergeData(current: UserData, incoming: UserData): UserData {
   const union = <T extends { id: string; date: string }>(a: T[], b: T[]) => byDate([...a, ...b.filter((x) => !a.some((y) => y.id === x.id))]);
   return {
@@ -118,6 +138,10 @@ export function mergeData(current: UserData, incoming: UserData): UserData {
     routine: current.routine ?? incoming.routine,
     logs: union(current.logs, incoming.logs),
     draft: current.draft,
+    dietTargets: current.dietTargets ?? incoming.dietTargets ?? null,
+    diet: byDate([...(current.diet ?? []), ...(incoming.diet ?? []).filter((x) => !(current.diet ?? []).some((y) => y.date === x.date))]),
+    myFoods: unionById(current.myFoods ?? [], incoming.myFoods ?? []),
+    dietTemplates: unionById(current.dietTemplates ?? [], incoming.dietTemplates ?? []),
   };
 }
 

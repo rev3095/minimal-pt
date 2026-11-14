@@ -2,8 +2,11 @@ import { useState } from 'react';
 import { HowTo } from '../components/HowTo';
 import { Card, Empty, Segmented, Stat } from '../components/ui';
 import { useDerived } from '../lib/derived';
+import { dayTotals, effectiveTargets, itemCount, mealsFromPlan, newDay, sameTargets, recommendedTargets } from '../lib/diet';
 import { EXERCISES } from '../lib/exercises';
-import { GOAL_LABEL, MUSCLES, MUSCLE_LABEL } from '../lib/format';
+import { GOAL_LABEL, MUSCLES, MUSCLE_LABEL, isoDate } from '../lib/format';
+import { go } from '../lib/router';
+import { actions } from '../lib/store';
 import { DIET_TIPS, LIFESTYLE_TIPS, YOUTH_DIET_NOTE, PLAN_COUNT, dayPlan, macroSplit, paceCheck, portionText, proteinPerMeal, supplements, weightPace } from '../lib/nutrition';
 import { PRINCIPLES } from '../lib/principles';
 import { sourceById, sourcesIn, type SourceArea, type SourceId } from '../lib/sources';
@@ -40,7 +43,7 @@ function Sources({ area, note }: { area: SourceArea; note: string }) {
 }
 
 function Diet() {
-  const { latest, analysis, goal } = useDerived();
+  const { data, latest, analysis, goal } = useDerived();
   const [variant, setVariant] = useState(0);
   if (!latest || !analysis) {
     return (
@@ -57,14 +60,38 @@ function Diet() {
   }
   const macro = macroSplit(analysis.targetKcal, analysis.proteinG);
   const [pLo, pHi] = proteinPerMeal(latest.weight);
-  const plan = dayPlan(analysis.targetKcal, analysis.proteinG, variant);
+  const targets = effectiveTargets(data.dietTargets, analysis)!;
+  const custom = !!data.dietTargets && !sameTargets(targets, recommendedTargets(analysis));
+  const plan = dayPlan(targets.kcal, targets.proteinG, variant);
+  const today = isoDate();
+  const todayDiet = (data.diet ?? []).find((d) => d.date === today);
+  const eaten = dayTotals(todayDiet);
+  const recordPlan = () => {
+    const n = itemCount(todayDiet);
+    if (n > 0 && !confirm(`오늘 적은 음식 ${n}개를 이 식단 예시로 바꿀까요?`)) return;
+    actions.saveDietDay({ ...(todayDiet ?? newDay(today)), meals: mealsFromPlan(plan) });
+    go('diet');
+  };
   const pace = paceCheck(goal, latest.weight, analysis.targetKcal, analysis.tdee);
 
   return (
     <>
       <div className="cols">
         <div className="stack">
-          <Card title="하루 목표" sub={`목표 ${GOAL_LABEL[goal]} · 체중 ${latest.weight}kg`}>
+          <Card
+            title="식단 기록"
+            sub={itemCount(todayDiet) ? `오늘 ${Math.round(eaten.kcal).toLocaleString('ko-KR')} / ${targets.kcal.toLocaleString('ko-KR')}kcal · 단백질 ${Math.round(eaten.protein)} / ${targets.proteinG}g` : '먹은 음식을 끼니별로 적고, 목표 열량·탄단지를 직접 정합니다'}
+          >
+            <a className="btn primary block" href="#/diet">
+              식단 입력
+            </a>
+            {custom && (
+              <p className="tiny muted" style={{ marginTop: 8 }}>
+                직접 정한 목표 사용 중: {targets.kcal.toLocaleString('ko-KR')}kcal · 탄 {targets.carbG}g · 단 {targets.proteinG}g · 지 {targets.fatG}g. 아래 하루 목표는 인바디 추천값이고, 식단 예시는 직접 정한 목표로 만듭니다.
+              </p>
+            )}
+          </Card>
+          <Card title="하루 목표" sub={`인바디 추천 · 목표 ${GOAL_LABEL[goal]} · 체중 ${latest.weight}kg`}>
             <div className="stats four">
               <Stat label="열량" value={analysis.targetKcal.toLocaleString('ko-KR')} unit="kcal" />
               <Stat label="단백질" value={macro.proteinG} unit="g" />
@@ -127,6 +154,9 @@ function Diet() {
               </li>
             ))}
           </ul>
+          <button className="btn block sm" style={{ marginTop: 12 }} onClick={recordPlan}>
+            이 예시로 오늘 식단 기록 시작
+          </button>
           <p className="tiny muted" style={{ marginTop: 10 }}>
             양은 익힌 무게 기준 근사치입니다. 같은 종류끼리(닭가슴살↔돼지 안심, 현미밥↔고구마) 바꿔도 됩니다. 질환이 있거나 식이 제한이 있으면 의사·영양사와 상의하세요.
           </p>

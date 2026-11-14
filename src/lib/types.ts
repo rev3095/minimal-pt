@@ -139,12 +139,77 @@ export interface WorkoutDraft {
   }[];
 }
 
+/** 하루 영양 목표. 열량 kcal, 나머지 g */
+export interface MacroTargets {
+  kcal: number;
+  carbG: number;
+  proteinG: number;
+  fatG: number;
+}
+
+/** 영양값(열량 kcal, 탄수화물·단백질·지방 g) */
+export interface Nutrients {
+  kcal: number;
+  carb: number;
+  protein: number;
+  fat: number;
+}
+
+/** 식단 기록의 음식 한 줄. 값은 먹은 양(amount) 기준이다. */
+export interface FoodEntry extends Nutrients {
+  id: string;
+  name: string;
+  amount: number;
+  /** g, ml, 개, 인분 등 */
+  unit: string;
+  /**
+   * 양을 바꾸면 영양값을 비례해 다시 계산하는 기준(base.amount 단위당 값).
+   * 기본 음식·내 음식에서 고르면 생기고, 양이 0이면 없다.
+   */
+  base?: Nutrients & { amount: number };
+}
+
+export interface DietMeal {
+  id: string;
+  name: string;
+  items: FoodEntry[];
+}
+
+/** 하루 식단 기록 */
+export interface DietDay {
+  id: string;
+  /** YYYY-MM-DD */
+  date: string;
+  meals: DietMeal[];
+}
+
+/** 직접 만든 음식. 값은 amount·unit 기준 */
+export interface CustomFood extends Nutrients {
+  id: string;
+  name: string;
+  amount: number;
+  unit: string;
+}
+
+/** 저장해 두고 다른 날 불러오는 식단 */
+export interface DietTemplate {
+  id: string;
+  name: string;
+  meals: DietMeal[];
+}
+
 export interface UserData {
   profile: Profile | null;
   inbody: InBodyRecord[];
   routine: Routine | null;
   logs: WorkoutLog[];
   draft: WorkoutDraft | null;
+  // 아래는 식단 기록(P7-M12). 예전 데이터에는 없으므로 선택 항목이다.
+  /** 직접 정한 하루 목표. 없으면 최신 인바디 분석의 추천값을 쓴다 */
+  dietTargets?: MacroTargets | null;
+  diet?: DietDay[];
+  myFoods?: CustomFood[];
+  dietTemplates?: DietTemplate[];
 }
 
-export const emptyData = (): UserData => ({ profile: null, inbody: [], routine: null, logs: [], draft: null });
+export const emptyData = (): UserData => ({ profile: null, inbody: [], routine: null, logs: [], draft: null, dietTargets: null, diet: [], myFoods: [], dietTemplates: [] });

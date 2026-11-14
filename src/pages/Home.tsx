@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
+import { MacroBars } from '../components/MacroBars';
 import { Card, Empty, Stat } from '../components/ui';
 import { SHAPE_TEXT, pbfOf } from '../lib/body';
 import { useDerived } from '../lib/derived';
+import { dayTotals, effectiveTargets, itemCount } from '../lib/diet';
 import { evaluateRoutine, sessionsPerWeek } from '../lib/evaluate';
 import { exerciseName, prescription } from '../lib/exercises';
 import { GOAL_DESC, GOAL_LABEL, fix1, isoDate, longDate, signed, weekStart } from '../lib/format';
@@ -46,6 +48,9 @@ export default function Home() {
   const dS = previous ? latest.smm - previous.smm : null;
   const dP = previous ? pbfOf(latest) - pbfOf(previous) : null;
   const wantLoss = goal === 'cut' || goal === 'recomp';
+  const targets = effectiveTargets(data.dietTargets, analysis)!;
+  const todayDiet = (data.diet ?? []).find((d) => d.date === today);
+  const eaten = dayTotals(todayDiet);
 
   return (
     <>
@@ -55,6 +60,18 @@ export default function Home() {
           <p>최근 측정 {longDate(latest.date)}</p>
         </div>
       </div>
+
+      <a className="card entry-link" href="#/guide?tab=diet">
+        <div className="grow" style={{ minWidth: 0 }}>
+          <div className="title-lg">식단 가이드</div>
+          <p className="small dim">
+            목표 {targets.kcal.toLocaleString('ko-KR')}kcal · 탄 {targets.carbG}g · 단 {targets.proteinG}g · 지 {targets.fatG}g의 근거, 하루 식단 예시, 보충제·생활 습관
+          </p>
+        </div>
+        <span className="btn sm" aria-hidden>
+          보기 ›
+        </span>
+      </a>
 
       <div className="cols">
         <div className="stack">
@@ -84,15 +101,23 @@ export default function Home() {
             </p>
           </Card>
 
-          <Card title="하루 섭취 가이드" sub="제지방량과 주당 운동 일수로 추정한 값">
+          <Card title="하루 섭취 가이드" sub={data.dietTargets ? '직접 정한 목표' : '제지방량과 주당 운동 일수로 추정한 값'}>
             <div className="stats">
-              <Stat label="목표 열량" value={analysis.targetKcal.toLocaleString('ko-KR')} unit="kcal" />
-              <Stat label="단백질" value={analysis.proteinG} unit="g" />
+              <Stat label="목표 열량" value={targets.kcal.toLocaleString('ko-KR')} unit="kcal" />
+              <Stat label="단백질" value={targets.proteinG} unit="g" />
               <Stat label="유지 열량" value={(Math.round(analysis.tdee / 10) * 10).toLocaleString('ko-KR')} unit="kcal" />
             </div>
-            <a className="btn block sm" style={{ marginTop: 12 }} href="#/guide?tab=diet">
-              식단 예시 보기
+            <hr className="hr" />
+            <div className="tiny muted" style={{ marginBottom: 2 }}>
+              오늘 기록 {itemCount(todayDiet) ? `· 음식 ${itemCount(todayDiet)}개` : '· 아직 없음'}
+            </div>
+            <MacroBars total={eaten} targets={targets} />
+            <a className="btn primary block sm" style={{ marginTop: 12 }} href="#/diet">
+              식단 입력
             </a>
+            <p className="tiny muted" style={{ marginTop: 6, textAlign: 'center' }}>
+              끼니별로 음식을 넣고 고치며, 목표 열량·탄단지도 직접 정합니다.
+            </p>
           </Card>
         </div>
 

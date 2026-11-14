@@ -191,4 +191,106 @@ describe('샘플 데이터로 주요 화면', () => {
     expect(await screen.findByText('골격근·지방분석')).toBeTruthy();
     expect(screen.getByText('부위별 근육분석')).toBeTruthy();
   });
+  it('식단 기록: 기본 음식·직접 입력·내 음식, 목표 조정, 끼니 이름, 다른 날·지난 식단 불러오기, 홈 진행률', async () => {
+    const u = user();
+    act(() => actions.signInDemo());
+    await goTo('diet');
+    render(<App />);
+    expect(await screen.findByRole('heading', { level: 1, name: '식단 기록' })).toBeTruthy();
+    expect(document.title).toBe('식단 기록 · Minimal PT');
+
+    // 기본 음식을 고르면 양에 따라 자동 계산된다
+    await u.click(screen.getByRole('button', { name: '점심에 음식 추가' }));
+    await u.selectOptions(screen.getByRole('combobox', { name: /음식 고르기/ }), 'food:chicken');
+    await u.clear(screen.getByLabelText('양'));
+    await u.type(screen.getByLabelText('양'), '200');
+    await u.click(screen.getByRole('button', { name: '이 음식 추가' }));
+    expect(await screen.findByText('330kcal · 탄 0 · 단 62 · 지 7.2g')).toBeTruthy();
+
+    // 직접 입력: 열량을 비우면 탄단지(4·4·9)로 계산, 내 음식으로 저장
+    await u.click(screen.getByRole('button', { name: '저녁에 음식 추가' }));
+    const form = within(document.querySelector<HTMLElement>('.entry-form')!);
+    await u.type(form.getByLabelText('이름'), '김치찌개');
+    await u.type(form.getByLabelText('양'), '1');
+    await u.clear(form.getByLabelText('단위'));
+    await u.type(form.getByLabelText('단위'), '그릇');
+    await u.type(form.getByLabelText(/^탄수화물/), '20');
+    await u.type(form.getByLabelText(/^단백질/), '25');
+    await u.type(form.getByLabelText(/^지방/), '28');
+    await u.click(form.getByLabelText(/내 음식으로 저장/));
+    await u.click(screen.getByRole('button', { name: '이 음식 추가' }));
+    expect((await screen.findAllByText('432kcal · 탄 20 · 단 25 · 지 28g')).length).toBe(2);
+    expect(screen.getByRole('button', { name: '내 음식 김치찌개 삭제' })).toBeTruthy();
+    const [kcalBar] = screen.getAllByRole('progressbar', { name: '열량' });
+    expect(kcalBar!.getAttribute('aria-valuetext')).toMatch(/^762 \//);
+
+    // 수정·삭제
+    await u.click(screen.getByRole('button', { name: '닭가슴살(익힌 것) 양 늘리기' }));
+    expect(await screen.findByText('347kcal · 탄 0 · 단 65.1 · 지 7.6g')).toBeTruthy();
+    await u.click(screen.getByRole('button', { name: '닭가슴살(익힌 것) 삭제' }));
+    expect(screen.queryByText(/닭가슴살\(익힌 것\)/)).toBeNull();
+
+    // 목표: 인바디 추천값에서 바꾸고, 되돌리기
+    await u.click(screen.getByRole('button', { name: '목표 바꾸기' }));
+    const targetCard = within(screen.getByRole('button', { name: '목표 저장' }).closest('section')!);
+    await u.clear(targetCard.getByLabelText(/^열량/));
+    await u.type(targetCard.getByLabelText(/^열량/), '2000');
+    await u.click(screen.getByRole('button', { name: '탄수화물로 열량 맞추기' }));
+    await u.click(screen.getByRole('button', { name: '목표 저장' }));
+    expect(await screen.findByText('직접 정한 목표')).toBeTruthy();
+    expect(screen.getAllByRole('progressbar', { name: '열량' })[0]!.getAttribute('aria-valuetext')).toMatch(/^432 \/ 2,000kcal/);
+
+    // 끼니 이름 바꾸기
+    await u.click(screen.getByRole('button', { name: '간식 이름 바꾸기' }));
+    await u.clear(screen.getByLabelText('끼니 이름'));
+    await u.type(screen.getByLabelText('끼니 이름'), '야식');
+    await u.click(screen.getByRole('button', { name: '확인' }));
+    expect(await screen.findByRole('heading', { name: '야식' })).toBeTruthy();
+
+    // 다른 날: 전날에 식단 예시를 불러오고, 오늘로 돌아와 지난 식단을 불러온다
+    await u.click(screen.getByRole('button', { name: '전날' }));
+    expect(await screen.findByText(/음식 0개/)).toBeTruthy();
+    await u.click(screen.getByRole('button', { name: /식단 예시 1 불러오기/ }));
+    expect(await screen.findByText(/식단 예시 1을\(를\) 불러왔습니다/)).toBeTruthy();
+    await u.click(screen.getByRole('button', { name: '다음 날' }));
+    await u.click(await screen.findByRole('button', { name: /지난 식단 불러오기/ }));
+    expect(await screen.findByText(/식단을\(를\) 불러왔습니다/)).toBeTruthy();
+    expect(screen.queryByText('김치찌개 삭제')).toBeNull();
+
+    // 템플릿으로 저장
+    await u.type(screen.getByLabelText('내 식단 이름'), '평일');
+    await u.click(screen.getByRole('button', { name: '내 식단으로 저장' }));
+    expect(await screen.findByRole('button', { name: '평일 템플릿 삭제' })).toBeTruthy();
+
+    // 홈 카드에 오늘 기록 진행률
+    await goTo('home');
+    const card = (await screen.findByText('하루 섭취 가이드')).closest('section')!;
+    expect(within(card).getByText('직접 정한 목표')).toBeTruthy();
+    expect(within(card).getAllByRole('progressbar').length).toBe(4);
+    expect(within(card).queryByText('식단 예시 보기')).toBeNull();
+
+    // 홈 → 식단 입력: 오늘 날짜의 식단 기록 화면
+    const input = within(card).getByRole('link', { name: '식단 입력' });
+    expect(input.getAttribute('href')).toBe('#/diet');
+    await u.click(input);
+    await goTo('diet');
+    expect(await screen.findByRole('heading', { level: 1, name: '식단 기록' })).toBeTruthy();
+    expect(screen.getByText(/^오늘 · 음식/)).toBeTruthy();
+
+    // 식단 화면 → 식단 가이드, 가이드 → 식단 입력
+    const toGuide = screen.getByRole('link', { name: /식단 가이드 보기/ });
+    expect(toGuide.getAttribute('href')).toBe('#/guide?tab=diet');
+    await goTo('guide?tab=diet');
+    expect(await screen.findByText('하루 식단 예시')).toBeTruthy();
+    expect(screen.getByRole('link', { name: '식단 입력' }).getAttribute('href')).toBe('#/diet');
+
+    // 홈 상단 → 식단 가이드
+    await goTo('home');
+    const top = await screen.findByRole('link', { name: /^식단 가이드/ });
+    expect(top.compareDocumentPosition(screen.getByText('하루 섭취 가이드')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(top.getAttribute('href')).toBe('#/guide?tab=diet');
+    await u.click(top);
+    await goTo('guide?tab=diet');
+    expect(await screen.findByText('하루 목표')).toBeTruthy();
+  });
 });
