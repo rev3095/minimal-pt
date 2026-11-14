@@ -39,6 +39,21 @@ export type SourceId =
   | 'knhanes2022'
   | 'kdca_growth2017'
   | 'mfds_caffeine2015'
+  | 'garber2011'
+  | 'wewege2017'
+  | 'viana2019'
+  | 'laforgia2006'
+  | 'eddens2018'
+  | 'murlasits2018'
+  | 'schumann2022'
+  | 'wilson2012'
+  | 'little2010'
+  | 'gibala2012'
+  | 'helgerud2007'
+  | 'tabata1996'
+  | 'tanaka2001'
+  | 'riebe2015'
+  | 'rognmo2012'
   | WikiSourceId;
 
 /** 운동 백과(wiki.ts)에서 쓰는 종목별 근거 */
@@ -71,7 +86,7 @@ export type WikiSourceId =
   | 'larsen2025'
   | 'compendium2024';
 
-export type SourceArea = 'training' | 'technique' | 'nutrition';
+export type SourceArea = 'training' | 'technique' | 'nutrition' | 'cardio';
 
 export interface Source {
   id: SourceId;
@@ -361,6 +376,126 @@ export const SOURCES: Source[] = [
     citation: '보건복지부·농림축산식품부·식품의약품안전처. 한국인을 위한 식생활지침. 2021.',
     url: 'https://www.korea.kr/news/policyNewsView.do?newsId=148886239',
     usedFor: '채소·과일 충분히, 덜 짜게·달게·기름지게, 물 충분히, 아침 거르지 않기, 술 절제',
+  },
+  {
+    id: 'garber2011',
+    area: 'cardio',
+    label: 'ACSM 2011 유산소·운동량 지침',
+    citation: 'Garber CE, et al. American College of Sports Medicine position stand. Quantity and quality of exercise for developing and maintaining cardiorespiratory, musculoskeletal, and neuromotor fitness in apparently healthy adults. Med Sci Sports Exerc. 2011;43(7):1334-1359.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/21694556/',
+    usedFor: '중간 강도 최대 심박수 64–76%·센 강도 77–95%, 말하기·힘듦 점수로 강도 재기, 주 150분 이상, 워밍업·마무리 5–10분',
+  },
+  {
+    id: 'wewege2017',
+    area: 'cardio',
+    label: 'HIIT vs 지속 유산소 체성분 메타분석',
+    citation: 'Wewege M, van den Berg R, Ward RE, Keech A. The effects of high-intensity interval training vs. moderate-intensity continuous training on body composition in overweight and obese adults: a systematic review and meta-analysis. Obes Rev. 2017;18(6):635-646.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/28401638/',
+    usedFor: '과체중·비만 성인에서 체지방·허리둘레 감소는 HIIT와 지속 유산소가 비슷, HIIT는 시간이 약 40% 적게 듦',
+  },
+  {
+    id: 'viana2019',
+    area: 'cardio',
+    label: '인터벌 vs 지속 유산소 체지방 메타분석',
+    citation: 'Viana RB, et al. Is interval training the magic bullet for fat loss? A systematic review and meta-analysis comparing moderate-intensity continuous training with high-intensity interval training (HIIT). Br J Sports Med. 2019;53(10):655-664.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/30765340/',
+    usedFor: '체지방률 감소는 차이 없음, 체지방량(kg)은 인터벌이 약간 더 줄었음(학술지가 자료 오류 우려를 표시해 약하게만 인용)',
+  },
+  {
+    id: 'laforgia2006',
+    area: 'cardio',
+    label: '운동 후 초과 산소 소비(EPOC) 리뷰',
+    citation: 'LaForgia J, Withers RT, Gore CJ. Effects of exercise intensity and duration on the excess post-exercise oxygen consumption. J Sports Sci. 2006;24(12):1247-1264.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/17101527/',
+    usedFor: '운동 후 추가 소모는 운동 순 소모의 6–15% 정도, 체중 관리는 운동 중 소모의 누적이 주된 몫',
+  },
+  {
+    id: 'eddens2018',
+    area: 'cardio',
+    label: '동시 훈련 순서 메타분석(Eddens)',
+    citation: 'Eddens L, van Someren K, Howatson G. The role of intra-session exercise sequence in the interference effect: a systematic review with meta-analysis. Sports Med. 2018;48(1):177-188.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/28917030/',
+    usedFor: '근력 먼저 하면 하체 근력 증가가 약 7% 큼, 근비대·최대 산소 섭취량·체지방률은 순서 무관',
+  },
+  {
+    id: 'murlasits2018',
+    area: 'cardio',
+    label: '동시 훈련 순서 메타분석(Murlasits)',
+    citation: 'Murlasits Z, Kneffel Z, Thalib L. The physiological effects of concurrent strength and endurance training sequence: a systematic review and meta-analysis. J Sports Sci. 2018;36(11):1212-1219.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/28783467/',
+    usedFor: '근력 먼저일 때 하체 1RM이 약 4kg 더 늘었고, 유산소 능력은 순서와 무관',
+  },
+  {
+    id: 'schumann2022',
+    area: 'cardio',
+    label: '동시 훈련 간섭 효과 메타분석',
+    citation: 'Schumann M, Feuerbacher JF, Sünkeler M, et al. Compatibility of concurrent aerobic and strength training for skeletal muscle size and function: an updated systematic review and meta-analysis. Sports Med. 2022;52(3):601-612.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/34757594/',
+    usedFor: '유산소를 함께 해도 근비대·최대 근력은 줄지 않음, 순발력은 같은 세션일 때 조금 덜 늚',
+  },
+  {
+    id: 'wilson2012',
+    area: 'cardio',
+    label: '동시 훈련 간섭 메타분석(Wilson)',
+    citation: 'Wilson JM, Marin PJ, Rhea MR, et al. Concurrent training: a meta-analysis examining interference of aerobic and resistance exercises. J Strength Cond Res. 2012;26(8):2293-2307.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/22002517/',
+    usedFor: '간섭은 유산소의 종류·빈도·시간에 따라 다르고, 달리기가 자전거보다 하체 근력 간섭이 컸음',
+  },
+  {
+    id: 'little2010',
+    area: 'cardio',
+    label: '10×1분 인터벌(Little·Gibala)',
+    citation: 'Little JP, Safdar A, Wilkin GP, Tarnopolsky MA, Gibala MJ. A practical model of low-volume high-intensity interval training induces mitochondrial biogenesis in human skeletal muscle. J Physiol. 2010;588(6):1011-1022.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/20100740/',
+    usedFor: '짧은 시간의 1분 인터벌 반복으로도 근육의 유산소 대사 능력이 늘어남',
+  },
+  {
+    id: 'gibala2012',
+    area: 'cardio',
+    label: '저용량 HIIT 리뷰',
+    citation: 'Gibala MJ, Little JP, MacDonald MJ, Hawley JA. Physiological adaptations to low-volume, high-intensity interval training in health and disease. J Physiol. 2012;590(5):1077-1084.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/22289907/',
+    usedFor: '10×1분(최대 심박수 85–90%)·1분 회복 방식과 그 효과',
+  },
+  {
+    id: 'helgerud2007',
+    area: 'cardio',
+    label: '4×4분 인터벌',
+    citation: 'Helgerud J, Høydal K, Wang E, et al. Aerobic high-intensity intervals improve VO2max more than moderate training. Med Sci Sports Exerc. 2007;39(4):665-671.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/17414804/',
+    usedFor: '4분 힘들게(최대 심박수 90–95%)·3분 회복 × 4가 같은 일량의 지속 운동보다 최대 산소 섭취량을 더 올림',
+  },
+  {
+    id: 'tabata1996',
+    area: 'cardio',
+    label: '타바타 원 연구',
+    citation: 'Tabata I, Nishimura K, Kouzaki M, et al. Effects of moderate-intensity endurance and high-intensity intermittent training on anaerobic capacity and VO2max. Med Sci Sports Exerc. 1996;28(10):1327-1330.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/8897392/',
+    usedFor: '20초 운동·10초 휴식 × 8의 원래 조건(자전거, 최대 산소 섭취량 170%)',
+  },
+  {
+    id: 'tanaka2001',
+    area: 'cardio',
+    label: '최대 심박수 추정식',
+    citation: 'Tanaka H, Monahan KD, Seals DR. Age-predicted maximal heart rate revisited. J Am Coll Cardiol. 2001;37(1):153-156.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/11153730/',
+    usedFor: '최대 심박수 = 208 − 0.7 × 나이',
+  },
+  {
+    id: 'riebe2015',
+    area: 'cardio',
+    label: 'ACSM 운동 전 건강 확인',
+    citation: 'Riebe D, Franklin BA, Thompson PD, et al. Updating ACSM’s recommendations for exercise preparticipation health screening. Med Sci Sports Exerc. 2015;47(11):2473-2479.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/26473759/',
+    usedFor: '평소 활동량·심장·대사·신장 질환의 증상 유무·원하는 강도로 의사 상담 여부를 정함',
+  },
+  {
+    id: 'rognmo2012',
+    area: 'cardio',
+    label: 'HIIT 심혈관 사고 위험(심장 재활)',
+    citation: 'Rognmo Ø, Moholdt T, Bakken H, et al. Cardiovascular risk of high- versus moderate-intensity aerobic exercise in coronary heart disease patients. Circulation. 2012;126(12):1436-1440.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/22879367/',
+    usedFor: '감독 하 심장 재활에서 사고는 드묾(고강도 23,182시간당 1건, 중강도 129,456시간당 1건)',
   },
   ...WIKI_SOURCES,
 ];

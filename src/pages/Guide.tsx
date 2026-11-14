@@ -1,5 +1,5 @@
 import { ask } from '../components/Dialog';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { HowTo } from '../components/HowTo';
 import { Card, Empty, Segmented, Stat } from '../components/ui';
 import { useDerived } from '../lib/derived';
@@ -13,9 +13,12 @@ import { PRINCIPLES } from '../lib/principles';
 import { sourceById, sourcesIn, type SourceArea, type SourceId } from '../lib/sources';
 import type { Muscle } from '../lib/types';
 
-type Tab = 'diet' | 'principles' | 'exercise';
+const Cardio = lazy(() => import('./GuideCardio'));
 
-const readTab = (): Tab => (location.hash.includes('tab=exercise') ? 'exercise' : location.hash.includes('tab=principles') ? 'principles' : 'diet');
+type Tab = 'diet' | 'principles' | 'cardio' | 'exercise';
+
+const TABS: Tab[] = ['diet', 'principles', 'cardio', 'exercise'];
+const readTab = (): Tab => TABS.find((t) => location.hash.includes(`tab=${t}`)) ?? 'diet';
 
 /** 짧은 출처 표기: "근거: A, B" */
 const Refs = ({ ids }: { ids: SourceId[] }) => (
@@ -24,8 +27,8 @@ const Refs = ({ ids }: { ids: SourceId[] }) => (
   </p>
 );
 
-function Sources({ area, note }: { area: SourceArea; note: string }) {
-  const list = sourcesIn(area);
+function Sources({ area, note, extra = [] }: { area: SourceArea; note: string; extra?: SourceId[] }) {
+  const list = [...sourcesIn(area), ...extra.map(sourceById)];
   return (
     <Card title="근거" sub={note}>
       <div className="stack" style={{ gap: 10 }}>
@@ -256,7 +259,7 @@ export default function Guide() {
       <div className="page-head">
         <div>
           <h1>가이드</h1>
-          <p>식단 · 운동 원칙 · 운동 방법</p>
+          <p>식단 · 운동 원칙 · 유산소·HIIT · 운동 방법</p>
         </div>
       </div>
       <Segmented
@@ -266,10 +269,22 @@ export default function Guide() {
         options={[
           { value: 'diet' as const, label: '식단' },
           { value: 'principles' as const, label: '운동 원칙' },
+          { value: 'cardio' as const, label: '유산소·HIIT' },
           { value: 'exercise' as const, label: '운동 방법' },
         ]}
       />
-      {tab === 'diet' ? <Diet /> : tab === 'principles' ? <Principles /> : <Exercises />}
+      {tab === 'diet' ? (
+        <Diet />
+      ) : tab === 'principles' ? (
+        <Principles />
+      ) : tab === 'cardio' ? (
+        <Suspense fallback={<p className="small dim">불러오는 중…</p>}>
+          <Cardio />
+          <Sources area="cardio" extra={['who2020', 'compendium2024']} note="유산소·HIIT 세션 구성, 강도 기준, 근력·유산소 순서, 안전 안내에 쓴 기준입니다. 문장은 앱이 직접 쓴 요약입니다." />
+        </Suspense>
+      ) : (
+        <Exercises />
+      )}
     </>
   );
 }

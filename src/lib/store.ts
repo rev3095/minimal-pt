@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { demoData } from './demo';
 import { uid } from './format';
 import { DEFAULT_MEALS, upsertFood } from './diet';
-import { emptyData, type Account, type CustomFood, type DietDay, type DietTemplate, type InBodyRecord, type MacroTargets, type Profile, type Routine, type UserData, type WorkoutDraft, type WorkoutLog } from './types';
+import { emptyData, type Account, type CardioLog, type CustomFood, type DietDay, type DietTemplate, type InBodyRecord, type MacroTargets, type Profile, type Routine, type UserData, type WorkoutDraft, type WorkoutLog } from './types';
 
 const SESSION_KEY = 'minimalpt.session';
 const dataKey = (accountId: string) => `minimalpt.data.${accountId}`;
@@ -110,6 +110,12 @@ export const actions = {
   },
   saveMyFood(food: CustomFood) {
     patch({ myFoods: upsertFood(state.data.myFoods ?? [], food) });
+  },
+  addCardio(log: Omit<CardioLog, 'id'>) {
+    patch({ cardio: byDate([...(state.data.cardio ?? []), { ...log, id: uid() }]) });
+  },
+  deleteCardio(id: string) {
+    patch({ cardio: (state.data.cardio ?? []).filter((c) => c.id !== id) });
   },
   deleteMyFood(id: string) {
     patch({ myFoods: (state.data.myFoods ?? []).filter((f) => f.id !== id) });

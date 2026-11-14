@@ -341,3 +341,51 @@ describe('운동 현황', () => {
     expect(await screen.findByText('요일별 기록')).toBeTruthy();
   });
 });
+
+describe('가이드 › 유산소·HIIT', () => {
+  it('초보 루틴 운동 시작 → 타이머가 구간을 넘김 → 일시 정지 → 끝내기 → 걸린 시간 기록 저장', async () => {
+    const u = user();
+    act(() => actions.signInDemo());
+    localStorage.removeItem('minimalpt.cardioRun');
+    await goTo('guide?tab=cardio');
+    render(<App />);
+    expect(await screen.findByText('바로 시작하는 30분 루틴')).toBeTruthy();
+    // 샘플 사용자는 중급이라 중급 루틴이 먼저, 초보로 바꾸면 루틴 4개. 칼로리는 체중 76kg 기준
+    expect(screen.getAllByRole('button', { name: '운동 시작하기' })).toHaveLength(3);
+    await u.click(screen.getByRole('button', { name: '초보(과체중 포함)' }));
+    expect(screen.getByText(/체중 76kg 기준/)).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: '운동 시작하기' })).toHaveLength(4);
+    expect(screen.getByText('근력과 유산소, 무엇을 먼저?')).toBeTruthy();
+    expect(screen.getByRole('link', { name: '동시 훈련 순서 메타분석(Eddens)' })).toBeTruthy();
+
+    const card = screen.getByText('걷기 인터벌 30분').closest('section')!;
+    const t0 = Date.now();
+    const now = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    await u.click(within(card).getByRole('button', { name: '운동 시작하기' }));
+    const timer = await screen.findByRole('timer');
+    expect(within(timer).getByText('편하게 걷기')).toBeTruthy();
+    expect(within(timer).getByText('5:00')).toBeTruthy();
+
+    // 5분 10초 뒤: 빠르게 걷기 1/4, 남은 1:50
+    now.mockReturnValue(t0 + 310_000);
+    expect(await within(timer).findByText('빠르게 걷기 (1/4)', {}, { timeout: 2000 })).toBeTruthy();
+    expect(within(timer).getByText('1:50')).toBeTruthy();
+
+    // 일시 정지 동안의 시간은 빠진다
+    await u.click(screen.getByRole('button', { name: '일시 정지' }));
+    now.mockReturnValue(t0 + 910_000);
+    await u.click(screen.getByRole('button', { name: '계속하기' }));
+    now.mockReturnValue(t0 + 920_000);
+    await u.click(screen.getByRole('button', { name: '끝내기' }));
+    expect(await screen.findByText('세션 종료')).toBeTruthy();
+    expect(screen.getByText('5:20')).toBeTruthy();
+    await u.click(screen.getByRole('button', { name: '기록 저장' }));
+    now.mockRestore();
+
+    const recent = (await screen.findByText('최근 유산소 기록')).closest('section')!;
+    expect(within(recent).getByText(/걷기 인터벌 30분/)).toBeTruthy();
+    expect(within(recent).getByText(/중간 종료/)).toBeTruthy();
+    expect(within(recent).getByText(/5:20 ·/)).toBeTruthy();
+    expect(localStorage.getItem('minimalpt.cardioRun')).toBeNull();
+  });
+});
