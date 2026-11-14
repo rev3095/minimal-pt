@@ -18,11 +18,12 @@ WebGL2 가 안 되는 기기에서는 기존 SVG 그림이 그대로 나온다. 
 
 ## 모델 출처와 라이선스
 
-- 원본: **Z-Anatomy**(오픈소스 해부학 아틀라스, CC BY-SA 4.0)의 근육계·골격계. Z-Anatomy 는 **BodyParts3D**(© The Database Center for Life Science, 성인 남성 전신 모델)를 바탕으로 만들어졌다.
+- 원본: **Z-Anatomy**(오픈소스 해부학 아틀라스, CC BY-SA 4.0 — 저장소 README에서 확인)의 근육계·골격계. Z-Anatomy 는 **BodyParts3D**(성인 남성 전신 모델)를 바탕으로 만들어졌다.
+- BodyParts3D 라이선스: 배포처 라이선스 페이지(`https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html`, 2025-02-27 갱신)에서 **CC BY 4.0** 과 표기 문구 "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International" 를 확인했다(2026-11-14). 예전 판은 CC BY-SA 2.1 Japan 이었다. 화면과 `LICENSE.txt` 는 이 문구를 그대로 쓴다.
   - 받은 곳: `https://github.com/LluisV/Z-Anatomy-Sample` 의 `MuscularSystem100.fbx`, `SkeletalSystem100.fbx` (`tools/model/fetch_raw.sh`)
   - BodyParts3D 원 배포처: `https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/` — 이 묶음에는 광배근·복직근·내복사근이 없어 Z-Anatomy 판을 썼다.
 - 앱에 실린 파일: `public/models/body.glb`(2.3MB), `body.meta.json`(구역·관절 표), `LICENSE.txt`(저작자 표시와 변경 내용).
-- **가공한 모델 파일은 CC BY-SA 4.0** 으로 배포한다(같은 조건 변경 허락). 앱의 코드에는 적용되지 않는다. 화면(3D 카드 아래)과 `LICENSE.txt` 에 저작자를 표시한다.
+- **가공한 모델 파일과 그 모델로 그린 목록 그림은 CC BY-SA 4.0** 으로 배포한다(Z-Anatomy 의 같은 조건 변경 허락 조건). 앱의 코드에는 적용되지 않는다. 화면(3D 카드·근육 지도 아래, 근육 목록·종목 목록 아래)에 저작자와 `LICENSE.txt` 링크를 표시한다(`Wiki.tsx` `ModelCredit`).
 - 주의: CC BY-SA 는 상업 이용을 허용하지만, 모델을 고쳐 다시 배포하면 같은 라이선스로 공개해야 한다. 이 조건이 맞지 않으면 모델을 직접 제작하거나 다른 라이선스의 모델로 바꿔야 한다(구역 표·뼈 이름만 맞추면 코드는 그대로 쓸 수 있다).
 - 참고로 살펴본 곳: muscleandstrength.com, musclewiki.com 은 자동 접근을 막아(Cloudflare) 읽지 못했고 우회하지 않았다. 두 사이트의 글·영상은 쓰지 않았다(`docs/research/exercise_refs.md`).
 
@@ -45,7 +46,8 @@ WebGL2 가 안 되는 기기에서는 기존 SVG 그림이 그대로 나온다. 
 
 - 색: 주동근 진한 빨강, 협응근 주황빛 빨강, 안정근 옅은 살구색. 컷에서 힘이 들어가는 근육은 빛난다. 근육 이름을 누르면 그 근육만 빛난다.
 - 속근육(능형근·극상근·소둔근·중간광근·내복사근·척추기립근 등)을 강조할 때는 덮고 있는 근육이나 힘줄판을 걷어 내고 보여 준다. 복횡근은 모델에 없어 내복사근 자리로 표시한다.
-- 용량: three.js 조각 약 170 kB(gzip) + 모델 2.3MB. 종목 상세를 처음 열 때 받고, 서비스 워커가 그때 캐시한다(미리 캐시하지 않음).
+- 용량: three.js·시연 계산 조각(`Body3D`) 약 256 kB(gzip 70 kB) + 모델 2.3MB. 3D 카드를 처음 열 때 받고, 서비스 워커가 그때 캐시한다(미리 캐시하지 않음). 백과 화면은 컷의 글만 `cuts.ts`(three.js 없음)로 구해, 목록을 열 때 three.js 를 받지 않는다(테스트로 확인).
+- 오프라인에서 모델을 받지 못하면 SVG 그림으로 대신하고 "인터넷에 연결되지 않아 3D 모델을 받지 못했습니다" 안내를 보인다. 한 번 받은 모델은 오프라인에서도 열리지만, 앱을 새로 빌드하면 캐시가 바뀌어 다시 받는다.
 - 컷 데이터 작성 규칙: `docs/MODEL3D_AUTHORING.md`. 미리보기: `tools/model/preview.sh`.
 
 ## 목록의 작은 그림

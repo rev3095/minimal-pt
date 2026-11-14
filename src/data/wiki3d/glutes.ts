@@ -14,6 +14,8 @@ const ANK = 0.067;
 function fromBack(torso: number, at: [number, number]) {
   const a = (180 - torso) * D;
   const r = (y: number, z: number): [number, number] => [at[0] + y * Math.cos(a) - z * Math.sin(a), at[1] + y * Math.sin(a) + z * Math.cos(a)];
+  // 좌표값(m)이 우연히 Math.LOG10E 와 비슷할 뿐이라 린트 경고를 끈다
+  // oxlint-disable-next-line approx-constant
   return { pelvis: r(-0.4343, 0.1143), hip: r(-0.4643, 0.1243) };
 }
 

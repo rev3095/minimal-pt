@@ -7,6 +7,7 @@ import { WIKI_ENTRIES } from '../../data/wiki';
 import { EXERCISES } from '../exercises';
 import { MUSCLES } from '../format';
 import { guideOf } from '../guides';
+import { cutsOf } from './cuts';
 import { buildDemo, buildMuscleDemo, solveStep } from './demo';
 import { GROUP_SUBS, SUBS, paintOf, regionsOf, subsOfName, targetsOf, type Sub } from './muscles';
 import { Rig, mixPose, type BodyMeta, type Pose3, type Solved } from './solve';
@@ -183,5 +184,21 @@ describe('종목 시연', () => {
       expect(d.steps.length).toBeGreaterThanOrEqual(2);
       expect(d.targets.primary).toEqual(GROUP_SUBS[m]);
     }
+  });
+
+  it('백과 화면용 컷 글(cuts.ts)은 시연과 같고, three.js 를 불러오지 않는다', () => {
+    for (const ex of EXERCISES) {
+      const d = buildDemo(ex.id)!;
+      const c = cutsOf(ex.id);
+      if (!d.authored) {
+        expect(c, ex.id).toBeNull();
+        continue;
+      }
+      expect(c!.map((x) => [x.title, x.text, x.check]), ex.id).toEqual(d.steps.map((x) => [x.title, x.text, x.check]));
+    }
+    // 백과 목록·상세 글은 three.js 없이 열려야 한다(3D 카드만 따로 받음)
+    const src = readFileSync('src/lib/body3d/cuts.ts', 'utf8');
+    const valueImports = src.split(/\r?\n/).filter((l) => /^import (?!type)/.test(l));
+    expect(valueImports.some((l) => /'three'|\.\/(solve|gear|viewer|stage|demo)'/.test(l))).toBe(false);
   });
 });
