@@ -65,13 +65,20 @@ const BELLY = 1;
 const TENDON = 0;
 
 let assets: Promise<{ scene: Object3D; meta: BodyMeta }> | null = null;
+// claude.ai 아티팩트는 .glb 같은 바이너리 파일을 내보내지 않아, 그 빌드에서만 모델을 base64 글자 파일로 싣는다(scripts/build-artifact.mjs)
+async function loadModel(loader: GLTFLoader, base: string) {
+  if (!import.meta.env.VITE_ARTIFACT) return loader.loadAsync(`${base}models/body.glb`);
+  const text = await fetch(`${base}models/body.glb.b64.txt`).then((r) => r.text());
+  const bytes = Uint8Array.from(atob(text.trim()), (c) => c.charCodeAt(0));
+  return loader.parseAsync(bytes.buffer, `${base}models/`);
+}
 
 /** 모델과 표를 한 번만 받는다 */
 export function loadBodyAssets(base = import.meta.env.BASE_URL): Promise<{ scene: Object3D; meta: BodyMeta }> {
   assets ??= (async () => {
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
-    const [gltf, meta] = await Promise.all([loader.loadAsync(`${base}models/body.glb`), fetch(`${base}models/body.meta.json`).then((r) => r.json() as Promise<BodyMeta>)]);
+    const [gltf, meta] = await Promise.all([loadModel(loader, base), fetch(`${base}models/body.meta.json`).then((r) => r.json() as Promise<BodyMeta>)]);
     return { scene: gltf.scene, meta };
   })();
   assets.catch(() => (assets = null));

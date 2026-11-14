@@ -38,7 +38,7 @@ npm run app:sync       # 웹 빌드 후 android/ios에 복사 (app:android, app:
 - **웹/앱 차이**는 `src/lib/platform.ts` 한 곳에서 가른다. 기능 스위치는 `src/lib/features.ts`(인바디 사진 판독 `PHOTO_IMPORT_ENABLED = false`로 꺼 둠).
 - **서버 코드**: `server/inbodyReader.ts`는 Vite 플러그인으로 dev/preview에만 `POST /api/inbody/read`(Claude 비전)를 붙인다. 정적 배포에는 없다. `@anthropic-ai/sdk`는 이 파일만 쓴다.
 - **서비스 워커**: `public/sw.js`의 `'__BUILD__'`, `/*__PRECACHE__*/[]` 자리표시를 빌드 후 `scripts/swPrecache.ts`가 채운다(빌드 해시에 sw.js 소스 포함). `/ocr/`, `/models/`, `/thumbs/`는 미리 캐시하지 않고 처음 쓸 때 캐시한다.
-- **아티팩트 빌드**(`scripts/build-artifact.mjs`, `VITE_ARTIFACT=1`): `--base ./`, 서비스 워커 등록 안 함. 게시본은 claude.ai 아티팩트(slug `3fcdc36f-b1cd-4cdf-90bb-824b4bc9ccad`).
+- **아티팩트 빌드**(`scripts/build-artifact.mjs`, `VITE_ARTIFACT=1`): `--base ./`, 서비스 워커 등록 안 함. 아티팩트는 .glb 같은 바이너리를 못 내보내 모델을 `models/body.glb.b64.txt`(base64)로 바꿔 싣는다(`viewer.ts`의 `loadModel`). 게시본은 claude.ai 아티팩트(slug `3fcdc36f-b1cd-4cdf-90bb-824b4bc9ccad`).
 
 ## 테스트
 
