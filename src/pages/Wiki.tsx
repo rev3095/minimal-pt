@@ -7,7 +7,7 @@ import { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } fro
 import { FigureLegend, PoseStrip } from '../components/Figure';
 import { Card, Empty } from '../components/ui';
 import { MUSCLE_INFO } from '../data/wiki/muscles';
-import { buildDemo } from '../lib/body3d/demo';
+import { cutsOf } from '../lib/body3d/cuts';
 import { useDerived } from '../lib/derived';
 import { goBack, isRestoring } from '../lib/router';
 import { exerciseById, exerciseName, prescription } from '../lib/exercises';
@@ -82,6 +82,22 @@ function Refs({ ids, title = '근거' }: { ids: SourceId[]; title?: string }) {
         })}
       </ul>
     </Card>
+  );
+}
+
+/**
+ * 3D 모델과 그 모델로 그린 목록 그림의 저작자 표시(CC BY-SA 4.0 조건). 원문과 변경 내용은 models/LICENSE.txt.
+ * BodyParts3D 표기는 배포처가 정한 문구를 그대로 쓴다(dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html, 2025-02-27).
+ */
+function ModelCredit({ what = '3D 모델' }: { what?: string }) {
+  return (
+    <p className="tiny muted" style={{ marginTop: 8 }}>
+      {what}: Z-Anatomy(CC BY-SA 4.0) · BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International — 앱에 맞게 가공해{' '}
+      <a href={`${import.meta.env.BASE_URL}models/LICENSE.txt`} target="_blank" rel="noreferrer">
+        CC BY-SA 4.0
+      </a>
+      으로 배포
+    </p>
   );
 }
 
@@ -183,6 +199,7 @@ function Index() {
             );
           })}
         </div>
+        <ModelCredit what="그림" />
       </Card>
       <Card title="루틴 찾아보기" sub={`${ALL_PROGRAMS.length}개 프로그램의 요일별 종목·세트·횟수`}>
         <a className="btn block" href={href('view=programs')}>
@@ -221,9 +238,7 @@ function MusclePage({ m }: { m: Muscle }) {
         <Suspense fallback={null}>
           <Body3D muscle={m} name={MUSCLE_LABEL[m]} fallback={null} />
         </Suspense>
-        <p className="tiny muted" style={{ marginTop: 8 }}>
-          3D 모델: Z-Anatomy · BodyParts3D(© The Database Center for Life Science), CC BY-SA 4.0 — 앱에 맞게 가공
-        </p>
+        <ModelCredit />
       </Card>
       <div className="cols">
         <Card title="해부">
@@ -281,6 +296,7 @@ function MusclePage({ m }: { m: Muscle }) {
             <Tile key={x.ex.id} item={x} />
           ))}
         </div>
+        <ModelCredit what="그림" />
       </Card>
       <Refs ids={[...info.refs, 'volume2017', 'freq2016']} />
     </>
@@ -296,8 +312,8 @@ function ExercisePage({ id }: { id: string }) {
   if (!ex || !entry) return <Empty title="없는 종목입니다" action={<a className="btn" href={href('')}>백과 처음으로</a>} />;
   const steps = stepsOf(id);
   // 손수 짠 3D 컷이 있으면 운동법도 그 순서(더 잘게 나눈 절차)로 보여 준다
-  const demo = buildDemo(id);
-  const cuts = demo?.authored ? demo.steps : null;
+  // (글만 구하는 cuts.ts 를 써서 three.js 는 3D 카드가 열릴 때만 받는다)
+  const cuts = cutsOf(id);
   const rows = prescriptionFor(id);
   const older = olderReps(id);
   const weight = latest?.weight ?? 70;
@@ -339,9 +355,7 @@ function ExercisePage({ id }: { id: string }) {
             }
           />
         </Suspense>
-        <p className="tiny muted" style={{ marginTop: 8 }}>
-          3D 모델: Z-Anatomy · BodyParts3D(© The Database Center for Life Science), CC BY-SA 4.0 — 앱에 맞게 가공
-        </p>
+        <ModelCredit />
       </Card>
 
       <div className="cols">

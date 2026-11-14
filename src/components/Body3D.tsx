@@ -47,6 +47,8 @@ export default function Body3D({ id, muscle, name, fallback }: { id?: string; mu
   const [picked, setPicked] = useState<Sub | null>(null);
   const [speed, setSpeed] = useState(1);
   const [auto, setAuto] = useState(true);
+  // 모델(약 2MB)은 처음 열 때 받는다. 그때 오프라인이면 그림으로 대신하고 그 이유를 알린다
+  const [offline, setOffline] = useState(false);
 
   useEffect(() => {
     if (!demo || !host.current || !canWebGL()) return;
@@ -78,7 +80,10 @@ export default function Body3D({ id, muscle, name, fallback }: { id?: string; mu
         if (alive) setThumbs(imgs);
       } catch {
         made?.dispose();
-        if (alive) setState('failed');
+        if (alive) {
+          setOffline(typeof navigator !== 'undefined' && navigator.onLine === false);
+          setState('failed');
+        }
       }
     })();
     const mq = darkQuery();
@@ -92,7 +97,13 @@ export default function Body3D({ id, muscle, name, fallback }: { id?: string; mu
     };
   }, [demo]);
 
-  if (!demo || state === 'failed') return <>{fallback}</>;
+  if (!demo || state === 'failed')
+    return (
+      <>
+        {offline && <p className="tiny muted" role="status">인터넷에 연결되지 않아 3D 모델을 받지 못했습니다. 그림으로 보여 드리고, 연결되면 다음에 열 때 3D가 나옵니다(한 번 받은 모델은 오프라인에서도 열림).</p>}
+        {fallback}
+      </>
+    );
   const st = demo.steps[step]!;
   const n = demo.steps.length;
   const go = (i: number) => {

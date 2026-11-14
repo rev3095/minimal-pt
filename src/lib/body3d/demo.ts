@@ -1,6 +1,7 @@
 // 종목 하나의 3D 시연: 절차 DB(guides.ts 의 준비·동작 문장)를 2–10개의 컷으로 나누고 컷마다 자세·기구·짚을 근육을 붙인다.
 // 종목별로 손수 짠 컷(data/wiki3d)이 있으면 그것을, 없으면 백과의 기준 자세에서 자동으로 만든다.
 import { DEMO_SPECS } from '../../data/wiki3d';
+import { MAX_STEPS, stepText } from './cuts';
 import { exerciseById } from '../exercises';
 import { guideOf } from '../guides';
 import { entryOf } from '../wiki';
@@ -95,7 +96,6 @@ export function patchPose(p: Pose3, d?: PosePatch): Pose3 {
   };
 }
 
-const MAX_STEPS = 10;
 
 export function buildDemo(id: string): Demo3 | null {
   const entry = entryOf(id);
@@ -125,7 +125,7 @@ export function buildDemo(id: string): Demo3 | null {
         pose = s.pose;
         gear = keys[0]!.gear;
       }
-      const text = typeof s.text === 'string' ? s.text : 'setup' in s.text ? (setup[s.text.setup] ?? '') : (cues[s.text.cue] ?? '');
+      const text = stepText(s, setup, cues);
       const kind: Step3['kind'] = typeof s.text !== 'string' && 'setup' in s.text ? 'setup' : 'move';
       return { kind, title: s.title, text, pose: patchPose(pose, s.patch), gear: s.gear ?? gear, focus: s.focus ?? [], view: s.view, check: s.check };
     });
