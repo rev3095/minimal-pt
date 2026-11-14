@@ -1,6 +1,6 @@
 # Minimal PT 현황 보고서
 
-갱신 2026-11-14 · 버전 0.1.0 · 커밋 40개 · 이후 계획은 [ROADMAP.md](ROADMAP.md), 근거는 [ROUTINE_SOURCES.md](ROUTINE_SOURCES.md), 루틴 리서치는 [research/ROUTINE_REPORT.md](research/ROUTINE_REPORT.md)
+갱신 2026-11-14 · 버전 0.1.0 · 커밋 44개 · 이후 계획은 [ROADMAP.md](ROADMAP.md), 근거는 [ROUTINE_SOURCES.md](ROUTINE_SOURCES.md), 루틴 리서치는 [research/ROUTINE_REPORT.md](research/ROUTINE_REPORT.md)
 
 ## 한 줄 요약
 
