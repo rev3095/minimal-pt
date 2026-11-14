@@ -61,6 +61,7 @@ const meal = z.object({ id: z.string(), name: z.string(), items: z.array(entry) 
 const dietDay = z.object({ id: z.string(), date, meals: z.array(meal) });
 const targets = z.object({ kcal: num, carbG: num, proteinG: num, fatG: num });
 const customFood = z.object({ id: z.string(), name: z.string(), amount: num, unit, ...nutrients });
+const cardioLog = z.object({ id: z.string(), date, sessionId: z.string().max(60), seconds: num, kcal: num, completed: z.boolean() });
 const template = z.object({ id: z.string(), name: z.string(), meals: z.array(meal) });
 
 const userData = z.object({
@@ -73,6 +74,7 @@ const userData = z.object({
   diet: z.array(dietDay).default([]),
   myFoods: z.array(customFood).default([]),
   dietTemplates: z.array(template).default([]),
+  cardio: z.array(cardioLog).default([]),
   // 진행 중인 운동 초안은 기기마다 다르므로 가져오지 않는다.
 });
 
@@ -106,7 +108,7 @@ export function parseBackup(text: string): ParsedBackup {
     throw new Error(`Minimal PT 백업 형식이 아닙니다(${where} 항목이 맞지 않음).`);
   }
   const d = result.data;
-  if (!d.profile && d.inbody.length === 0 && d.logs.length === 0 && !d.routine && d.diet.length === 0) throw new Error('파일에 복원할 기록이 없습니다.');
+  if (!d.profile && d.inbody.length === 0 && d.logs.length === 0 && !d.routine && d.diet.length === 0 && d.cardio.length === 0) throw new Error('파일에 복원할 기록이 없습니다.');
   const data: UserData = { ...emptyData(), ...d, draft: null };
   return {
     data,
@@ -142,6 +144,7 @@ export function mergeData(current: UserData, incoming: UserData): UserData {
     diet: byDate([...(current.diet ?? []), ...(incoming.diet ?? []).filter((x) => !(current.diet ?? []).some((y) => y.date === x.date))]),
     myFoods: unionById(current.myFoods ?? [], incoming.myFoods ?? []),
     dietTemplates: unionById(current.dietTemplates ?? [], incoming.dietTemplates ?? []),
+    cardio: union(current.cardio ?? [], incoming.cardio ?? []),
   };
 }
 

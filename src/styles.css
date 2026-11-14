@@ -992,6 +992,24 @@ details > summary::-webkit-details-marker {
   }
 }
 
+/* 가이드 › 유산소·HIIT 세션 진행 */
+.cardio-player {
+  border-color: var(--ink);
+}
+.cardio-step {
+  margin-top: 4px;
+  font-size: 18px;
+  font-weight: 650;
+}
+.cardio-clock {
+  margin: 4px 0 6px;
+  font-size: 56px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
 /* 인바디 입력: 결과지 칸 묶음 */
 .sheet-section {
   border: 1px solid var(--border);

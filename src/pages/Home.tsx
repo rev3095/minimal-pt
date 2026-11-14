@@ -69,7 +69,7 @@ export default function Home() {
         <div className="grow" style={{ minWidth: 0 }}>
           <div className="title-lg">가이드</div>
           <p className="small dim">
-            식단(목표 {targets.kcal.toLocaleString('ko-KR')}kcal · 탄 {targets.carbG}g · 단 {targets.proteinG}g · 지 {targets.fatG}g의 근거, 식단 예시, 보충제), 운동 원칙(강도·휴식·증량·디로드), 종목별 운동 방법
+            식단(목표 {targets.kcal.toLocaleString('ko-KR')}kcal · 탄 {targets.carbG}g · 단 {targets.proteinG}g · 지 {targets.fatG}g의 근거, 식단 예시, 보충제), 운동 원칙(강도·휴식·증량·디로드), 유산소·HIIT 30분 루틴, 종목별 운동 방법
           </p>
         </div>
         <span className="btn sm" aria-hidden>
