@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { setAutoConfirm } from './components/Dialog';
-import { actions } from './lib/store';
+import { actions, getState } from './lib/store';
 
 beforeAll(() => {
   // jsdom 에 없는 브라우저 기능
@@ -327,7 +327,7 @@ describe('운동 현황', () => {
     expect(screen.getByRole('button', { name: '이번 달로' })).toBeTruthy();
     const doneDay = within(screen.getByRole('grid'))
       .getAllByRole('button')
-      .find((b) => /운동 \d회/.test(b.getAttribute('aria-label') ?? ''))!;
+      .find((b) => /근력 \d회/.test(b.getAttribute('aria-label') ?? ''))!;
     expect(doneDay).toBeTruthy();
     await u.click(doneDay);
     expect(doneDay.getAttribute('aria-pressed')).toBe('true');
@@ -339,5 +339,91 @@ describe('운동 현황', () => {
     expect(screen.queryByRole('button', { name: '이번 달로' })).toBeNull();
     await u.click(screen.getByRole('button', { name: '주별' }));
     expect(await screen.findByText('요일별 기록')).toBeTruthy();
+  });
+
+  it('현황에서 유산소 직접 기록 → 오늘 칸·유산소 카드·칼로리에 합쳐짐, 주소의 view= 로 보기 전환', async () => {
+    const u = user();
+    act(() => actions.signInDemo());
+    await goTo('stats');
+    render(<App />);
+    expect(await screen.findByRole('heading', { level: 1, name: '운동 현황' }, { timeout: 5000 })).toBeTruthy();
+    const before = getState().data.cardio?.length ?? 0;
+
+    await u.click(screen.getByText('유산소 직접 기록하기'));
+    const minutes = screen.getByLabelText('시간(분)');
+    await u.clear(minutes);
+    await u.type(minutes, '40');
+    await u.selectOptions(screen.getByLabelText('종류'), 'jog');
+    await u.click(screen.getByRole('button', { name: '유산소 기록하기' }));
+    expect(getState().data.cardio).toHaveLength(before + 1);
+    const saved = getState().data.cardio!.at(-1)!;
+    expect(saved).toMatchObject({ sessionId: 'manual', met: 'jog', seconds: 2400, completed: true });
+    expect(saved.kcal).toBeGreaterThan(0);
+    expect(screen.getByRole('status').textContent).toMatch(/오늘 조깅.*40분을 기록했습니다/);
+
+    // 오늘 막대에 유산소가 붙고, 고른 날 요약에 그 기록이 보인다
+    const todayBar = screen.getAllByRole('button').find((b) => /유산소 40분|유산소 \d+분/.test(b.getAttribute('aria-label') ?? '') && b.getAttribute('aria-pressed') === 'true');
+    expect(todayBar).toBeTruthy();
+    expect(within(document.querySelector<HTMLElement>('.day-detail')!).getByText(/조깅/)).toBeTruthy();
+    // 같은 내용으로 두 번 저장되지 않는다
+    expect(screen.getByRole('button', { name: '✓ 기록함' }).hasAttribute('disabled')).toBe(true);
+    // 고른 날 요약에서 바로 지울 수 있다
+    await u.click(screen.getByRole('button', { name: /조깅.* 기록 지우기/ }));
+    await waitFor(() => expect(getState().data.cardio).toHaveLength(before));
+
+    // 같은 화면에서 주소만 바꿔도 월별로 바뀐다
+    await act(async () => {
+      location.hash = '#/stats?view=month';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(await screen.findByText('달력')).toBeTruthy();
+  });
+});
+
+describe('가이드 › 유산소·HIIT', () => {
+  it('초보 루틴 운동 시작 → 타이머가 구간을 넘김 → 일시 정지 → 끝내기 → 걸린 시간 기록 저장', async () => {
+    const u = user();
+    act(() => actions.signInDemo());
+    localStorage.removeItem('minimalpt.cardioRun');
+    await goTo('guide?tab=cardio');
+    render(<App />);
+    expect(await screen.findByText('바로 시작하는 30분 루틴')).toBeTruthy();
+    // 샘플 사용자는 중급이라 중급 루틴이 먼저, 초보로 바꾸면 루틴 4개. 칼로리는 체중 76kg 기준
+    expect(screen.getAllByRole('button', { name: '운동 시작하기' })).toHaveLength(3);
+    await u.click(screen.getByRole('button', { name: '초보(과체중 포함)' }));
+    expect(screen.getByText(/체중 76kg 기준/)).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: '운동 시작하기' })).toHaveLength(4);
+    expect(screen.getByText('근력과 유산소, 무엇을 먼저?')).toBeTruthy();
+    expect(screen.getByRole('link', { name: '동시 훈련 순서 메타분석(Eddens)' })).toBeTruthy();
+
+    const card = screen.getByText('걷기 인터벌 30분').closest('section')!;
+    const t0 = Date.now();
+    const now = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    await u.click(within(card).getByRole('button', { name: '운동 시작하기' }));
+    const timer = await screen.findByRole('timer');
+    expect(within(timer).getByText('편하게 걷기')).toBeTruthy();
+    expect(within(timer).getByText('5:00')).toBeTruthy();
+
+    // 5분 10초 뒤: 빠르게 걷기 1/4, 남은 1:50
+    now.mockReturnValue(t0 + 310_000);
+    expect(await within(timer).findByText('빠르게 걷기 (1/4)', {}, { timeout: 2000 })).toBeTruthy();
+    expect(within(timer).getByText('1:50')).toBeTruthy();
+
+    // 일시 정지 동안의 시간은 빠진다
+    await u.click(screen.getByRole('button', { name: '일시 정지' }));
+    now.mockReturnValue(t0 + 910_000);
+    await u.click(screen.getByRole('button', { name: '계속하기' }));
+    now.mockReturnValue(t0 + 920_000);
+    await u.click(screen.getByRole('button', { name: '끝내기' }));
+    expect(await screen.findByText('세션 종료')).toBeTruthy();
+    expect(screen.getByText('5:20')).toBeTruthy();
+    await u.click(screen.getByRole('button', { name: '기록 저장' }));
+    now.mockRestore();
+
+    const recent = (await screen.findByText('최근 유산소 기록')).closest('section')!;
+    expect(within(recent).getByText(/걷기 인터벌 30분/)).toBeTruthy();
+    expect(within(recent).getByText(/중간 종료/)).toBeTruthy();
+    expect(within(recent).getByText(/5:20 ·/)).toBeTruthy();
+    expect(localStorage.getItem('minimalpt.cardioRun')).toBeNull();
   });
 });

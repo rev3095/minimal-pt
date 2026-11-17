@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeBurn, weightOn } from './burn';
 import { changePct, intensityLevel, kcalAsFood, monthGrid, paceGoal, periodGoal, periodLabel, periodOf, periodStats, personalRecords, previousPeriod, routineWeeklySets, shiftPeriod, weekDots, weekMessage, weeklyGoal, weekStreak } from './stats';
-import type { InBodyRecord, Routine, WorkoutLog } from './types';
+import type { CardioLog, InBodyRecord, Routine, WorkoutLog } from './types';
 import { calories } from './wiki';
 
 let n = 0;
@@ -170,5 +170,36 @@ describe('동기부여', () => {
     expect(kcalAsFood(180)).toBe('바나나 약 2개');
     expect(kcalAsFood(50)).toBeNull();
     expect([0, 3, 5, 9].map((s) => intensityLevel(s, 9))).toEqual([0, 1, 2, 3]);
+  });
+});
+
+describe('운동 현황 · 유산소', () => {
+  const c = (date: string, seconds: number, kcal: number): CardioLog => ({ id: String(n++), date, sessionId: 'manual', met: 'walkBrisk', seconds, kcal, completed: true });
+
+  it('유산소는 칼로리·시간·운동한 날에 합쳐지고, 근력 횟수(목표)에는 넣지 않는다', () => {
+    const week = periodOf('week', '2026-11-14');
+    const s = periodStats([log('2026-11-10', [['squat', 100, 5]])], week, {
+      cardio: [c('2026-11-10', 1800, 200), c('2026-11-12', 2400, 300), c('2026-11-20', 600, 50)],
+      equiv: (x) => x.seconds / 60,
+      today: '2026-11-14',
+    });
+    expect(s.sessions).toBe(1);
+    expect(s.activeDays).toBe(2);
+    expect(s.cardioSessions).toBe(2);
+    expect(s.cardioMinutes).toBe(70);
+    expect(s.cardioKcal).toBe(500);
+    expect(s.kcal).toBe(500);
+    expect(s.cardioWeekly).toBe(70);
+    const day = s.days.find((d) => d.date === '2026-11-12')!;
+    expect(day.cardio).toHaveLength(1);
+    expect(day.logs).toHaveLength(0);
+    expect(day.kcal).toBe(300);
+  });
+
+  it('달이면 유산소 환산 분을 지난 날까지의 주당 평균으로', () => {
+    const month = periodOf('month', '2026-11-14');
+    const s = periodStats([], month, { cardio: [c('2026-11-03', 3000, 0), c('2026-11-10', 3000, 0)], today: '2026-11-14' });
+    // 14일 = 2주, 100분 → 주당 50분
+    expect(s.cardioWeekly).toBe(50);
   });
 });

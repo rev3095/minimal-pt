@@ -210,6 +210,24 @@ export interface UserData {
   diet?: DietDay[];
   myFoods?: CustomFood[];
   dietTemplates?: DietTemplate[];
+  /** 가이드 › 유산소·HIIT에서 타이머로 한 세션 기록(P7-M15) */
+  cardio?: CardioLog[];
 }
 
-export const emptyData = (): UserData => ({ profile: null, inbody: [], routine: null, logs: [], draft: null, dietTargets: null, diet: [], myFoods: [], dietTemplates: [] });
+export interface CardioLog {
+  id: string;
+  /** YYYY-MM-DD */
+  date: string;
+  /** cardio.ts CARDIO_SESSIONS 의 id */
+  sessionId: string;
+  /** 실제 걸린 시간(일시 정지 제외) 초 */
+  seconds: number;
+  /** 체중 기준 예상 소모 kcal */
+  kcal: number;
+  /** 모든 구간을 끝까지 했는지 */
+  completed: boolean;
+  /** 직접 기록한 유산소(sessionId 'manual')의 종류. cardio.ts CARDIO_METS 의 키 */
+  met?: string;
+}
+
+export const emptyData = (): UserData => ({ profile: null, inbody: [], routine: null, logs: [], draft: null, dietTargets: null, diet: [], myFoods: [], dietTemplates: [], cardio: [] });
