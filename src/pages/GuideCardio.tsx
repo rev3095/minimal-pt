@@ -1,11 +1,13 @@
 // 가이드 › 유산소·HIIT. 30분 세션을 고르고 "운동 시작하기"로 구간 타이머를 돌리며 걸린 시간을 잰다.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CardioForm } from '../components/CardioForm';
 import { ask } from '../components/Dialog';
 import { Card, Segmented, Stat } from '../components/ui';
+import { playCue, setSoundOn, soundOn, unlockAudio } from '../lib/beep';
 import { DEFAULT_WEIGHT } from '../lib/burn';
 import {
   BURN_FACTS,
+  cueBetween,
   CARDIO_PRINCIPLES,
   CARDIO_SESSIONS,
   cardioName,
@@ -78,10 +80,23 @@ function Player({ run, onChange, onEnd, kg }: { run: CardioRun; onChange: (r: Ca
     return () => void lock?.release().catch(() => {});
   }, []);
   const v = runView(run, steps, now);
-  // 구간이 바뀌면 짧게 진동
+  const [sound, setSound] = useState(soundOn);
+  // 구간이 바뀌면 소리·진동, 구간 끝 3초 전부터 째깍. 화면을 다시 열었을 때(직전 상태 없음)는 울리지 않는다
+  const last = useRef<{ index: number; left: number; done: boolean } | null>(null);
+  const second = Math.ceil(v.left);
   useEffect(() => {
-    if (v.index > 0) navigator.vibrate?.(v.done ? [200, 100, 200] : 150);
-  }, [v.index, v.done]);
+    const cue = cueBetween(last.current, v);
+    last.current = { index: v.index, left: v.left, done: v.done };
+    if (!cue) return;
+    playCue(cue);
+    if (cue !== 'tick') navigator.vibrate?.(cue === 'done' ? [200, 100, 200] : 150);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [v.index, second, v.done]);
+  const toggleSound = () => {
+    unlockAudio();
+    setSoundOn(!sound);
+    setSound(!sound);
+  };
   const end = () => {
     const f = finishRun(run, steps, Date.now());
     onEnd({ sessionId: session.id, seconds: f.seconds, kcal: sessionKcal(steps, kg, f.spent).kcal, completed: f.completed });
@@ -97,7 +112,16 @@ function Player({ run, onChange, onEnd, kg }: { run: CardioRun; onChange: (r: Ca
   };
 
   return (
-    <Card title={session.name} sub={`걸린 시간 ${fmtDuration(v.elapsed)} · 약 ${soFar}kcal`} className="cardio-player">
+    <Card
+      title={session.name}
+      sub={`걸린 시간 ${fmtDuration(v.elapsed)} · 약 ${soFar}kcal`}
+      className="cardio-player"
+      action={
+        <button className="btn sm" onClick={toggleSound} aria-pressed={sound}>
+          소리 {sound ? '켬' : '끔'}
+        </button>
+      }
+    >
       <div role="timer" aria-live="off">
         <div className="tiny muted">
           {v.step ? `${KIND[v.step.kind]} · ${v.index + 1}/${steps.length}` : '끝'}
@@ -116,7 +140,14 @@ function Player({ run, onChange, onEnd, kg }: { run: CardioRun; onChange: (r: Ca
         </div>
       </div>
       <div className="row" style={{ gap: 8, marginTop: 14 }}>
-        <button className="btn primary" style={{ flex: 1 }} onClick={() => onChange(paused ? resumeRun(run, Date.now()) : pauseRun(run, Date.now()))}>
+        <button
+          className="btn primary"
+          style={{ flex: 1 }}
+          onClick={() => {
+            unlockAudio();
+            onChange(paused ? resumeRun(run, Date.now()) : pauseRun(run, Date.now()));
+          }}
+        >
           {paused ? '계속하기' : '일시 정지'}
         </button>
         <button className="btn" onClick={() => onChange(skipStep(run, steps, Date.now()))}>
@@ -127,7 +158,7 @@ function Player({ run, onChange, onEnd, kg }: { run: CardioRun; onChange: (r: Ca
         </button>
       </div>
       <p className="tiny muted" style={{ marginTop: 10 }}>
-        가슴 통증·심한 어지러움·숨이 비정상적으로 차면 바로 멈추세요. 다른 화면에 다녀와도 시간은 계속 잽니다.
+        가슴 통증·심한 어지러움·숨이 비정상적으로 차면 바로 멈추세요. 다른 화면에 다녀와도 시간은 계속 잽니다. 구간이 바뀔 때와 끝나기 3초 전부터 소리로 알려 드립니다.
       </p>
     </Card>
   );
@@ -208,6 +239,7 @@ export default function Cardio() {
   const start = async (id: string) => {
     if (run && !(await ask('진행 중인 세션이 있습니다. 새로 시작할까요?', { confirm: '새로 시작' }))) return;
     setResult(null);
+    unlockAudio();
     setRun(startRun(id, Date.now()));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };

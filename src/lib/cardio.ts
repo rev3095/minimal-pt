@@ -388,6 +388,19 @@ export function runView(r: CardioRun, steps: Step[], now: number): RunView {
   };
 }
 
+/** 알림 종류: 구간 끝 3·2·1초 전 째깍, 운동 구간 시작, 회복·마무리 구간 시작, 세션 끝 */
+export type Cue = 'tick' | 'work' | 'easy' | 'done';
+
+/** 직전 화면 상태와 지금 상태를 비교해 낼 알림. 일시 정지 중에는 시간이 멈춰 있어 알림이 나지 않는다 */
+export function cueBetween(prev: Pick<RunView, 'index' | 'left' | 'done'> | null, cur: RunView): Cue | null {
+  if (!prev) return null;
+  if (cur.done) return prev.done ? null : 'done';
+  if (cur.index !== prev.index) return cur.step?.kind === 'work' ? 'work' : 'easy';
+  const a = Math.ceil(prev.left);
+  const b = Math.ceil(cur.left);
+  return b !== a && b >= 1 && b <= 3 ? 'tick' : null;
+}
+
 /** 끝낼 때: 진행 중인 구간의 쓴 시간까지 넣은 구간별 초와 전체 경과 초 */
 export function finishRun(r: CardioRun, steps: Step[], now: number) {
   const a = advanceRun(r, steps, now);

@@ -5,6 +5,7 @@ import {
   CARDIO_PRINCIPLES,
   CARDIO_SESSIONS,
   advanceRun,
+  cueBetween,
   elapsedSec,
   finishRun,
   fmtDuration,
@@ -170,6 +171,19 @@ describe('세션 타이머', () => {
     expect(runView(r, steps, at(0)).progress).toBe(0);
     expect(runView(r, steps, at(75)).progress).toBeCloseTo(75 / 150);
     expect(runView(r, steps, at(999)).progress).toBe(1);
+  });
+
+  it('소리 알림: 구간 끝 3·2·1초 째깍, 운동/회복 구간 시작, 끝. 처음 열 때와 같은 초에서는 울리지 않음', () => {
+    const r = startRun('x', t0);
+    const v = (s: number) => runView(r, steps, at(s));
+    expect(cueBetween(null, v(10))).toBeNull();
+    expect(cueBetween(v(10), v(10.5))).toBeNull();
+    expect(cueBetween(v(56.9), v(57.1))).toBe('tick'); // 남은 3초
+    expect(cueBetween(v(55.9), v(56.1))).toBeNull(); // 남은 4초
+    expect(cueBetween(v(59.9), v(60.1))).toBe('work'); // 빠르게 시작
+    expect(cueBetween(v(89.9), v(90.1))).toBe('easy'); // 마무리 시작
+    expect(cueBetween(v(149.9), v(150.1))).toBe('done');
+    expect(cueBetween(v(151), v(152))).toBeNull();
   });
 
   it('시간 표기', () => {
