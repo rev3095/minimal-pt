@@ -68,9 +68,16 @@ export default function Home() {
       <a className="card entry-link" href="#/guide">
         <div className="grow" style={{ minWidth: 0 }}>
           <div className="title-lg">가이드</div>
-          <p className="small dim">
-            식단(목표 {targets.kcal.toLocaleString('ko-KR')}kcal · 탄 {targets.carbG}g · 단 {targets.proteinG}g · 지 {targets.fatG}g의 근거, 식단 예시, 보충제), 운동 원칙(강도·휴식·증량·디로드), 유산소·HIIT 30분 루틴, 종목별 운동 방법
-          </p>
+          <dl className="guide-summary small dim">
+            <dt>식단</dt>
+            <dd>
+              하루 {targets.kcal.toLocaleString('ko-KR')}kcal 근거·식단 예시·보충제
+            </dd>
+            <dt>운동 가이드</dt>
+            <dd>강도·휴식·증량 원칙과 종목별 자세</dd>
+            <dt>루틴</dt>
+            <dd>유산소·HIIT 30분 루틴과 타이머</dd>
+          </dl>
         </div>
         <span className="btn sm" aria-hidden>
           보기 ›

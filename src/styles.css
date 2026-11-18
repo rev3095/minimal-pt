@@ -1052,6 +1052,22 @@ details.sheet-section[open] > summary.sheet-head::after {
 .howto[open] > summary::after {
   content: '▴';
 }
+/* 홈 '가이드' 항목: 세 줄 요약(이름 · 한 줄 설명) */
+.guide-summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 10px;
+  row-gap: 2px;
+  margin: 4px 0 0;
+}
+.guide-summary dt {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.guide-summary dd {
+  margin: 0;
+  min-width: 0;
+}
 /* 가이드 › 운동 방법: 동작의 핵심 한 가지를 ★ 와 옅은 바탕·굵은 왼쪽 선으로 강조(흑백 유지) */
 .key-point {
   margin: 0;
