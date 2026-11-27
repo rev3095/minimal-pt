@@ -6,6 +6,8 @@
 const BUILD = '__BUILD__';
 const PRECACHE = /*__PRECACHE__*/ ['/', '/manifest.webmanifest', '/icon.svg'];
 const CACHE = `minimal-pt-${BUILD}`;
+// 사이트가 하위 경로(GitHub Pages 의 /minimal-pt-app/ 등)에 있어도 맞도록 서비스 워커 위치를 기준으로 삼는다
+const BASE = new URL('./', self.location).pathname;
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -24,7 +26,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+  if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith(`${BASE}api/`)) return;
 
   if (req.mode === 'navigate') {
     // 화면 이동: 네트워크 우선, 실패하면 캐시된 셸
@@ -33,11 +35,11 @@ self.addEventListener('fetch', (event) => {
         .then((res) => {
           if (res.ok) {
             const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put('/', copy));
+            caches.open(CACHE).then((c) => c.put(BASE, copy));
           }
           return res;
         })
-        .catch(() => caches.match('/', { ignoreVary: true }).then((r) => r || Response.error())),
+        .catch(() => caches.match(BASE, { ignoreVary: true }).then((r) => r || Response.error())),
     );
     return;
   }

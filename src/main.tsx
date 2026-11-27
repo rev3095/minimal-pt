@@ -32,6 +32,6 @@ createRoot(document.getElementById('root')!).render(
 // 앱은 파일을 이미 기기에 담고 있으므로 서비스 워커(오프라인 캐시)는 웹에서만 쓴다.
 if (import.meta.env.PROD && !isNativeApp && !ARTIFACT && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
   });
 }

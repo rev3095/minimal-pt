@@ -34,6 +34,7 @@ npm run typecheck
 npm test
 npm run lint       # oxlint
 npm run check      # 린트 + 타입 + 테스트 + 빌드
+npm run deploy:pages  # GitHub Pages 배포 → https://rev3095.github.io/minimal-pt-app/
 ```
 
 ### 앱(안드로이드·iOS)

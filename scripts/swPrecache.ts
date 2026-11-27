@@ -16,24 +16,26 @@ function walk(dir: string, root = dir): string[] {
   });
 }
 
-/** 테스트용: 파일 목록 → 미리 캐시할 URL 목록 */
-export function precacheList(files: string[]): string[] {
-  return ['/', ...files.filter((f) => !SKIP.some((re) => re.test(f))).sort().map((f) => `/${f}`)];
+/** 테스트용: 파일 목록 → 미리 캐시할 URL 목록. base 는 사이트 경로(GitHub Pages 면 /minimal-pt-app/) */
+export function precacheList(files: string[], base = '/'): string[] {
+  return [base, ...files.filter((f) => !SKIP.some((re) => re.test(f))).sort().map((f) => `${base}${f}`)];
 }
 
 export function swPrecache(): Plugin {
   let outDir = 'dist';
+  let base = '/';
   return {
     name: 'minimal-pt-sw-precache',
     apply: 'build',
     configResolved(c) {
       outDir = c.build.outDir;
+      base = c.base;
     },
     closeBundle() {
       const swPath = join(outDir, 'sw.js');
-      const urls = precacheList(walk(outDir));
+      const urls = precacheList(walk(outDir), base);
       const hash = createHash('sha256');
-      for (const u of urls) hash.update(u === '/' ? readFileSync(join(outDir, 'index.html')) : readFileSync(join(outDir, u.slice(1))));
+      for (const u of urls) hash.update(u === base ? readFileSync(join(outDir, 'index.html')) : readFileSync(join(outDir, u.slice(base.length))));
       // 서비스 워커 코드가 바뀌어도 캐시를 새로 만든다
       const src = readFileSync(swPath, 'utf8');
       hash.update(src);

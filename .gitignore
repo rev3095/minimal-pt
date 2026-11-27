@@ -15,3 +15,6 @@ dist-artifact/
 
 # 3D 모델 원본(Z-Anatomy FBX, 약 80MB). tools/model/fetch_raw.sh 로 받는다
 tools/model/raw/
+
+# GitHub Pages 배포용 빌드
+dist-pages/

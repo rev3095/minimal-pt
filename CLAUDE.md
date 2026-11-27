@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Minimal PT: 인바디 기록을 바탕으로 루틴 추천·운동 기록 평가·식단·연령대 비교를 하는 앱. React 19 + TypeScript 7 + Vite 8, 같은 웹 빌드를 Capacitor 8로 안드로이드·iOS 앱에 싣는다. 백엔드 없음, 데이터는 기기 localStorage에만 저장.
 
 - 사용자에게 하는 답변과 화면 문구, 문서, 커밋 메시지는 모두 한국어. UI 문구는 쉬운 말로 쓴다.
-- `.env`는 내용을 읽거나 출력하지 않는다(있는지만 확인). 형제 폴더(`handal-salgi` 등)는 건드리지 않는다. 원격 저장소 추가·푸시는 하지 않는다(현재 원격 없음).
+- `.env`는 내용을 읽거나 출력하지 않는다(있는지만 확인). 형제 폴더(`handal-salgi` 등)는 건드리지 않는다. 코드 저장소는 GitHub 비공개 `rev3095/minimal-pt`(origin, 기본 브랜치 master). 푸시는 사용자가 요청할 때만 한다.
 
 ## 명령
 
@@ -20,6 +20,7 @@ npx vitest run -t "테스트 이름 일부"           # 이름으로 고르기
 npm run lint           # oxlint (typescript-eslint가 TS7 미지원이라 eslint 대신)
 npm run preview        # 빌드 결과 http://localhost:4180
 npm run build:artifact # claude.ai 아티팩트 게시용 빌드 → dist-artifact/
+npm run deploy:pages   # GitHub Pages 배포(--dry 면 빌드만): 빌드 결과만 공개 저장소 rev3095/minimal-pt-app 에 올림
 npm run app:sync       # 웹 빌드 후 android/ios에 복사 (app:android, app:apk, app:ios)
 ```
 
@@ -39,12 +40,13 @@ npm run app:sync       # 웹 빌드 후 android/ios에 복사 (app:android, app:
 - **서버 코드**: `server/inbodyReader.ts`는 Vite 플러그인으로 dev/preview에만 `POST /api/inbody/read`(Claude 비전)를 붙인다. 정적 배포에는 없다. `@anthropic-ai/sdk`는 이 파일만 쓴다.
 - **서비스 워커**: `public/sw.js`의 `'__BUILD__'`, `/*__PRECACHE__*/[]` 자리표시를 빌드 후 `scripts/swPrecache.ts`가 채운다(빌드 해시에 sw.js 소스 포함). `/ocr/`, `/models/`, `/thumbs/`는 미리 캐시하지 않고 처음 쓸 때 캐시한다.
 - **아티팩트 빌드**(`scripts/build-artifact.mjs`, `VITE_ARTIFACT=1`): `--base ./`, 서비스 워커 등록 안 함. 아티팩트는 .glb 같은 바이너리를 못 내보내 모델을 `models/body.glb.b64.txt`(base64)로 바꿔 싣는다(`viewer.ts`의 `loadModel`). 게시본은 claude.ai 아티팩트(slug `3fcdc36f-b1cd-4cdf-90bb-824b4bc9ccad`).
+- **GitHub Pages**(`scripts/deploy-pages.mjs`): 무료 계정은 비공개 저장소로 Pages 를 못 만들어, `--base /minimal-pt-app/`로 빌드한 `dist-pages/`만 공개 저장소 `rev3095/minimal-pt-app`의 main 에 덮어써 올린다(커밋은 noreply 주소). 사이트 https://rev3095.github.io/minimal-pt-app/ . 하위 경로에서도 돌도록 서비스 워커·매니페스트·미리 캐시 목록은 사이트 경로(`BASE_URL`)를 기준으로 한다.
 
 ## 테스트
 
 - 로직: `src/lib/*.test.ts`, `src/lib/body3d/body3d.test.ts`. 화면 흐름: `src/app.test.tsx`, `src/components/Dialog.test.tsx`(jsdom + Testing Library).
 - vitest는 `.claude/**`(다른 세션의 worktree)를 제외한다.
-- CI(`.github/workflows/check.yml`)는 `npm run check`를 돌리지만 원격이 없어 아직 동작하지 않는다.
+- CI(`.github/workflows/check.yml`)가 푸시마다 `npm run check`를 돌린다.
 
 ## 문서
 
