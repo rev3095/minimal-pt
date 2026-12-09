@@ -214,6 +214,28 @@ export interface UserData {
   cardio?: CardioLog[];
   /** 진행 중인 4주 사이클 프로그램(cycle.ts). 없으면 시작 전 */
   cycle?: { planId: 'weight' | 'steroid'; startedAt: string } | null;
+  /** 오늘 하루 다이어리(날짜당 하나, diary.ts) */
+  diary?: DiaryEntry[];
+}
+
+/** 하루 다이어리: 컨디션·운동 소감·먹은 끼니. 운동을 안 한 날도 쓸 수 있다 */
+export interface DiaryEntry {
+  id: string;
+  /** YYYY-MM-DD */
+  date: string;
+  /** 컨디션 1(나쁨)–5(아주 좋음) */
+  mood?: number;
+  /** 운동이 힘든 정도 1(쉬움)–5(한계) */
+  effort?: number;
+  /** 잠잔 시간 */
+  sleepH?: number;
+  /** 아픈 곳(쉼표로 나눈 부위 이름) */
+  pain?: string[];
+  text?: string;
+  /** 타이머로 한 운동 요약 */
+  workout?: { name: string; seconds: number; sets: number; volume: number };
+  /** 챙긴 끼니(식단표의 원래 시각 문자열) */
+  meals?: string[];
 }
 
 export interface CardioLog {
@@ -232,4 +254,4 @@ export interface CardioLog {
   met?: string;
 }
 
-export const emptyData = (): UserData => ({ profile: null, inbody: [], routine: null, logs: [], draft: null, dietTargets: null, diet: [], myFoods: [], dietTemplates: [], cardio: [], cycle: null });
+export const emptyData = (): UserData => ({ profile: null, inbody: [], routine: null, logs: [], draft: null, dietTargets: null, diet: [], myFoods: [], dietTemplates: [], cardio: [], cycle: null, diary: [] });

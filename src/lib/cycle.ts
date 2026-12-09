@@ -421,3 +421,25 @@ export const bulkTotals = (meals: BulkMeal[]) => {
   const proteinG = meals.reduce((s, m) => s + m.proteinG, 0);
   return { carbG, proteinG, kcal: (carbG + proteinG) * 4 };
 };
+
+/** 휴식 범위 글: '1분~2분', '30초~1분', '2분' */
+export const restText = ([a, b]: [number, number]) => {
+  const f = (s: number) => (s < 60 ? `${s}초` : s % 60 ? `${Math.floor(s / 60)}분 ${s % 60}초` : `${s / 60}분`);
+  return a === b ? f(a) : `${f(a)}~${f(b)}`;
+};
+
+/** 그날 운동 요약: 종목 수·세트·예상 분·휴식 범위 */
+export function dayBrief(day: CycleDay, pick: RestPick = 'mid') {
+  const load = dayLoad(day, pick);
+  const rests = day.exercises.map((e) => e.rest);
+  const lo = Math.min(...rests.map((r) => r[0]));
+  const hi = Math.max(...rests.map((r) => r[1]));
+  return { exercises: day.exercises.length, sets: load.sets, minutes: load.minutes, rest: restText([lo, hi]) };
+}
+
+/** 끝낸 운동 요약(다이어리·완료 화면용): 세트 수·볼륨(kg)·종목별 실제 세트 */
+export function logSummary(log: Pick<WorkoutLog, 'exercises'>) {
+  const sets = log.exercises.reduce((s, e) => s + e.sets.length, 0);
+  const volume = Math.round(log.exercises.reduce((s, e) => s + e.sets.reduce((a, x) => a + x.weight * x.reps, 0), 0));
+  return { sets, volume };
+}

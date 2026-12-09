@@ -58,8 +58,8 @@ export default function Home() {
   const eaten = dayTotals(todayDiet);
   const cycleWeek = data.cycle ? cycleWeekOf(data.cycle.startedAt, today) : 0;
   const cycleLine = data.cycle
-    ? `${data.cycle.planId === 'weight' ? '웨이트' : '스테로이드'} ${cycleWeek > 4 ? '4주 완료' : `${cycleWeek}주차 진행 중`} · 세트·휴식 타이머로 이어 하기`
-    : '받은 웨이트·스테로이드 프로그램과 벌킹 식단표를 4주 달력·세트 타이머로';
+    ? `${data.cycle.planId === 'weight' ? '웨이트' : '스테로이드'} ${cycleWeek > 4 ? '4주 완료' : `${cycleWeek}주차`} · 오늘 운동 타이머 · 식단 시간표 · 다이어리`
+    : '오늘 운동을 타이머로 바로 시작하고, 식단 시간표와 다이어리를 한 화면에서';
 
   return (
     <>
@@ -70,15 +70,15 @@ export default function Home() {
         </div>
       </div>
 
-      <a className="card entry-link" href="#/cycle">
+      <a className="card entry-link today-entry" href="#/day">
         <div className="grow" style={{ minWidth: 0 }}>
-          <div className="title-lg">4주 사이클</div>
+          <div className="title-lg">오늘 하루</div>
           <p className="small dim" style={{ marginTop: 4 }}>
             {cycleLine}
           </p>
         </div>
-        <span className="btn sm" aria-hidden>
-          보기 ›
+        <span className="btn sm primary" aria-hidden>
+          시작 ›
         </span>
       </a>
 

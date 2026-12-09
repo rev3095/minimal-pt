@@ -4,7 +4,8 @@ import { useSyncExternalStore } from 'react';
 import { demoData } from './demo';
 import { uid } from './format';
 import { DEFAULT_MEALS, upsertFood } from './diet';
-import { emptyData, type Account, type CardioLog, type CustomFood, type DietDay, type DietTemplate, type InBodyRecord, type MacroTargets, type Profile, type Routine, type UserData, type WorkoutDraft, type WorkoutLog } from './types';
+import { upsertDiary } from './diary';
+import { emptyData, type Account, type CardioLog, type CustomFood, type DiaryEntry, type DietDay, type DietTemplate, type InBodyRecord, type MacroTargets, type Profile, type Routine, type UserData, type WorkoutDraft, type WorkoutLog } from './types';
 
 const SESSION_KEY = 'minimalpt.session';
 const dataKey = (accountId: string) => `minimalpt.data.${accountId}`;
@@ -121,6 +122,10 @@ export const actions = {
   /** 4주 사이클을 시작하거나(바꾸거나) 그만둔다 */
   setCycle(cycle: UserData['cycle']) {
     patch({ cycle });
+  },
+  /** 그날 다이어리를 고친다(없으면 만든다). 바꿀 항목만 넘긴다 */
+  saveDiary(date: string, change: Partial<Omit<DiaryEntry, 'id' | 'date'>>) {
+    patch({ diary: upsertDiary(state.data.diary ?? [], date, change, uid) });
   },
   deleteCardio(id: string) {
     patch({ cardio: (state.data.cardio ?? []).filter((c) => c.id !== id) });
