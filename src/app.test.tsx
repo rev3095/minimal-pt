@@ -184,6 +184,81 @@ describe('샘플 데이터로 주요 화면', () => {
     act(() => actions.setDraft(null));
   });
 
+  it('루틴 직접 입력: 글을 붙여 넣고 못 찾은 종목을 고르면 지금 루틴이 되고, 운동 시작에 그 날이 나온다', async () => {
+    const u = user();
+    act(() => actions.signInDemo());
+    act(() => actions.setDraft(null));
+    await goTo('routine');
+    render(<App />);
+    await u.click(await screen.findByRole('button', { name: '프로그램 변경' }));
+    await u.click(screen.getByRole('button', { name: '직접 입력' }));
+    await u.click(screen.getByLabelText('루틴 글'));
+    await u.paste('# 루틴: 내 분할\n[월 상체] 벤치프레스 4x8 / 바벨 로우 4x8-10\n[목 하체]\n스쿼트 5x5\n스미스 머신 스쿼트 3x10\n이상한운동 3x10');
+    await u.click(screen.getByRole('button', { name: '읽어 보기' }));
+
+    // 못 찾은 두 종목을 정해야 시작할 수 있다
+    expect(screen.getByText(/못 찾은 종목이 2개/)).toBeTruthy();
+    expect((screen.getByRole('button', { name: '2개 더 정하기' }) as HTMLButtonElement).disabled).toBe(true);
+    const smith = screen.getByRole('combobox', { name: '스미스 머신 스쿼트 종목 고르기' });
+    expect(within(smith).getByRole('group', { name: '비슷한 종목' })).toBeTruthy();
+    await u.selectOptions(smith, 'squat');
+    await u.selectOptions(screen.getByRole('combobox', { name: '이상한운동 종목 고르기' }), 'skip');
+    await u.click(screen.getByRole('button', { name: '이 루틴으로 시작' }));
+
+    expect(await screen.findByRole('heading', { name: '내 분할' })).toBeTruthy();
+    const r = getState().data.routine!;
+    expect(r.days.map((d) => [d.name, d.exercises.map((x) => x.exerciseId)])).toEqual([
+      ['월 상체', ['bench', 'bb_row']],
+      ['목 하체', ['squat', 'squat']],
+    ]);
+    // 기존 편집기로 바로 고칠 수 있다
+    expect(screen.getAllByRole('button', { name: / 조정$/ }).length).toBe(4);
+
+    await goTo('log');
+    const startCard = (await screen.findByText('운동 시작')).closest('section')!;
+    expect(within(startCard).getAllByRole('button').some((b) => b.textContent?.includes('월 상체'))).toBe(true);
+  });
+
+  it('루틴 내보내기(글 복사·파일)와 파일 가져오기', async () => {
+    const u = user();
+    act(() => actions.signInDemo());
+    await goTo('routine');
+    render(<App />);
+    const name = getState().data.routine!.name;
+    const card = (await screen.findByText('루틴 내보내기·가져오기')).closest('section')!;
+
+    // 글 복사
+    const writeText = vi.fn((_text: string) => Promise.resolve());
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    await u.click(within(card).getByRole('button', { name: '글로 복사' }));
+    expect(await within(card).findByText(/복사했습니다/)).toBeTruthy();
+    expect(writeText.mock.calls[0]![0]).toContain(`# 루틴: ${name}`);
+
+    // 파일로 저장: 브라우저 다운로드
+    const created: Blob[] = [];
+    URL.createObjectURL = vi.fn((b: Blob) => (created.push(b), 'blob:x')) as unknown as typeof URL.createObjectURL;
+    URL.revokeObjectURL = vi.fn();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    await u.click(within(card).getByRole('button', { name: '파일로 저장' }));
+    expect(await within(card).findByText('루틴 파일을 내보냈습니다.')).toBeTruthy();
+    const json = await created[0]!.text();
+    click.mockRestore();
+
+    // 내보낸 파일 이름만 바꿔 다시 가져오기
+    await u.click(within(card).getByRole('button', { name: '가져오기' }));
+    const file = new File([json.replace(`"name": "${name}"`, '"name": "가져온 루틴"')], 'routine.json', { type: 'application/json' });
+    await u.upload(within(card).getByLabelText('루틴 파일 열기'), file);
+    expect((await within(card).findByLabelText('루틴 이름') as HTMLInputElement).value).toBe('가져온 루틴');
+    await u.click(within(card).getByRole('button', { name: '이 루틴으로 시작' }));
+    expect(await screen.findByRole('heading', { name: '가져온 루틴' })).toBeTruthy();
+
+    // 형식이 틀린 파일은 거절하고 루틴은 그대로
+    await u.click(within(screen.getByText('루틴 내보내기·가져오기').closest('section')!).getByRole('button', { name: '가져오기' }));
+    await u.upload(screen.getByLabelText('루틴 파일 열기'), new File(['{"routine": {"name": 1}}'], 'bad.json', { type: 'application/json' }));
+    expect(await screen.findByText(/루틴 형식이 아닙니다/)).toBeTruthy();
+    expect(getState().data.routine!.name).toBe('가져온 루틴');
+  });
+
   it('인바디 화면은 사진 판독을 숨기고 직접 입력만 보인다', async () => {
     const u = user();
     act(() => actions.signInDemo());
