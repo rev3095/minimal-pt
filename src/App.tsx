@@ -17,6 +17,8 @@ import Settings from './pages/Settings';
 const Wiki = lazy(() => import('./pages/Wiki'));
 // 운동 현황은 소모 칼로리에 백과의 종목 데이터를 쓰므로 함께 나중에 불러온다
 const Stats = lazy(() => import('./pages/Stats'));
+// 4주 사이클은 프로그램 데이터가 커서 열 때 불러온다
+const Cycle = lazy(() => import('./pages/Cycle'));
 
 const TABS: { route: Route; label: string; icon: 'home' | 'body' | 'routine' | 'log' | 'wiki' | 'guide' | 'compare' }[] = [
   { route: 'home', label: '홈', icon: 'home' },
@@ -28,8 +30,8 @@ const TABS: { route: Route; label: string; icon: 'home' | 'body' | 'routine' | '
   { route: 'compare', label: '비교', icon: 'compare' },
 ];
 
-const PAGES: Record<Route, React.ComponentType> = { home: Home, inbody: InBody, routine: Routine, log: Log, guide: Guide, compare: Compare, settings: Settings, wiki: Wiki, diet: Diet, stats: Stats };
-const TITLE: Record<Route, string> = { home: '홈', inbody: '인바디', routine: '루틴', log: '기록', guide: '가이드', compare: '비교', settings: '설정', wiki: '운동 백과', diet: '식단 기록', stats: '운동 현황' };
+const PAGES: Record<Route, React.ComponentType> = { home: Home, inbody: InBody, routine: Routine, log: Log, guide: Guide, compare: Compare, settings: Settings, wiki: Wiki, diet: Diet, stats: Stats, cycle: Cycle };
+const TITLE: Record<Route, string> = { home: '홈', inbody: '인바디', routine: '루틴', log: '기록', guide: '가이드', compare: '비교', settings: '설정', wiki: '운동 백과', diet: '식단 기록', stats: '운동 현황', cycle: '4주 사이클' };
 
 /**
  * 화면이 바뀌면 브라우저 탭 제목을 바꾸고, 키보드·화면 낭독기 사용자를 위해 새 화면의 제목(h1)으로 초점을 옮긴다.

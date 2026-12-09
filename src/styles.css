@@ -2431,3 +2431,174 @@ main h1:focus-visible {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   column-gap: 28px;
 }
+
+/* ───────── 4주 사이클 ───────── */
+.cycle-grid {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.cycle-week-head {
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+.cycle-cells {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(52px, 1fr));
+  gap: 6px;
+}
+.cycle-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-height: 62px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cycle-cell:hover {
+  border-color: var(--axis);
+}
+.cycle-cell[aria-pressed='true'] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.cycle-cell.done {
+  background: var(--ink);
+  color: var(--on-ink);
+  border-color: var(--ink);
+}
+.cycle-cell.done[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
+}
+.cycle-cell.today {
+  background: var(--accent-wash);
+  border-style: dashed;
+  border-color: var(--ink);
+}
+.cycle-cell.missed,
+.cycle-cell.before {
+  color: var(--muted);
+}
+.cycle-cell-day {
+  font-size: 13px;
+  font-weight: 650;
+}
+.cycle-cell-part {
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.cycle-cell-mark {
+  margin-top: auto;
+  font-size: 11px;
+  opacity: 0.75;
+}
+.cycle-start {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 14px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--grid);
+}
+.cycle-exercises {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cycle-exercises > li {
+  display: flex;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--grid);
+}
+.cycle-exercises > li:first-child {
+  border-top: 0;
+}
+.cycle-thumb {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  background: var(--track);
+  object-fit: cover;
+}
+.cycle-sets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0;
+}
+.cycle-target {
+  margin: 2px 0 4px;
+  font-size: 40px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.cycle-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 360px;
+  margin-top: 12px;
+}
+.cycle-inputs label {
+  display: grid;
+  gap: 4px;
+}
+.cycle-bar {
+  display: grid;
+  grid-template-columns: 72px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.cycle-bar .bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--track);
+  overflow: hidden;
+}
+.cycle-bar .bar i {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  border-radius: 4px;
+}
+.cycle-meals {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.cycle-meals > li {
+  display: flex;
+  gap: 12px;
+  padding: 10px 8px;
+  border-top: 1px solid var(--grid);
+}
+.cycle-meals > li.past {
+  color: var(--muted);
+}
+.cycle-meals > li.next {
+  border-top-color: transparent;
+  border-radius: 10px;
+  background: var(--accent-wash);
+  box-shadow: inset 3px 0 0 var(--ink);
+}
+.cycle-meal-time {
+  display: grid;
+  align-content: start;
+  flex: none;
+  width: 58px;
+  font-variant-numeric: tabular-nums;
+}

@@ -75,6 +75,7 @@ const userData = z.object({
   myFoods: z.array(customFood).default([]),
   dietTemplates: z.array(template).default([]),
   cardio: z.array(cardioLog).default([]),
+  cycle: z.object({ planId: z.enum(['weight', 'steroid']), startedAt: date }).nullable().default(null),
   // 진행 중인 운동 초안은 기기마다 다르므로 가져오지 않는다.
 });
 

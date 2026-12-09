@@ -95,6 +95,10 @@ export const actions = {
   addLog(log: Omit<WorkoutLog, 'id'>) {
     patch({ logs: byDate([...state.data.logs, { ...log, id: uid() }]), draft: null });
   },
+  /** 사이클 타이머로 한 운동을 기록에 더한다(기록 화면에서 하던 운동은 그대로 둔다) */
+  addCycleLog(log: Omit<WorkoutLog, 'id'>) {
+    patch({ logs: byDate([...state.data.logs, { ...log, id: uid() }]) });
+  },
   deleteLog(id: string) {
     patch({ logs: state.data.logs.filter((l) => l.id !== id) });
   },
@@ -113,6 +117,10 @@ export const actions = {
   },
   addCardio(log: Omit<CardioLog, 'id'>) {
     patch({ cardio: byDate([...(state.data.cardio ?? []), { ...log, id: uid() }]) });
+  },
+  /** 4주 사이클을 시작하거나(바꾸거나) 그만둔다 */
+  setCycle(cycle: UserData['cycle']) {
+    patch({ cycle });
   },
   deleteCardio(id: string) {
     patch({ cardio: (state.data.cardio ?? []).filter((c) => c.id !== id) });

@@ -212,6 +212,8 @@ export interface UserData {
   dietTemplates?: DietTemplate[];
   /** 가이드 › 유산소·HIIT에서 타이머로 한 세션 기록(P7-M15) */
   cardio?: CardioLog[];
+  /** 진행 중인 4주 사이클 프로그램(cycle.ts). 없으면 시작 전 */
+  cycle?: { planId: 'weight' | 'steroid'; startedAt: string } | null;
 }
 
 export interface CardioLog {
@@ -230,4 +232,4 @@ export interface CardioLog {
   met?: string;
 }
 
-export const emptyData = (): UserData => ({ profile: null, inbody: [], routine: null, logs: [], draft: null, dietTargets: null, diet: [], myFoods: [], dietTemplates: [], cardio: [] });
+export const emptyData = (): UserData => ({ profile: null, inbody: [], routine: null, logs: [], draft: null, dietTargets: null, diet: [], myFoods: [], dietTemplates: [], cardio: [], cycle: null });
