@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { MeterRow } from '../components/charts';
 import { ExercisePicker } from '../components/ExercisePicker';
 import { HowTo } from '../components/HowTo';
+import { RoutineImport, RoutineShareCard } from '../components/RoutineIO';
 import { Card, Empty, Segmented, StatusChip, type Tone } from '../components/ui';
 import type { BodyAnalysis } from '../lib/body';
 import { useDerived } from '../lib/derived';
@@ -464,7 +465,7 @@ export default function Routine() {
   const routine = data.routine;
   const [choosing, setChoosing] = useState(false);
   const [showAll, setShowAll] = useState(false);
-  const [library, setLibrary] = useState<'app' | 'archive'>('app');
+  const [library, setLibrary] = useState<'app' | 'archive' | 'custom'>('app');
   const [purposeFilter, setPurposeFilter] = useState<Purpose | 'all'>('all');
   const recs = useMemo(() => (profile && analysis ? recommendPrograms(profile, analysis) : []), [profile, analysis]);
   const ev = useMemo(() => (routine && profile ? evaluateRoutine(routine, profile.level, goal, age, analysis ?? undefined) : null), [routine, profile, goal, age, analysis]);
@@ -533,8 +534,23 @@ export default function Routine() {
           options={[
             { value: 'app' as const, label: '앱 추천 프로그램' },
             { value: 'archive' as const, label: `해외 유명 루틴 ${archiveCount}` },
+            { value: 'custom' as const, label: '직접 입력' },
           ]}
         />
+        {library === 'custom' && (
+          <Card title="내 루틴 직접 넣기" sub="글로 적거나 붙여 넣고, 내보낸 루틴 파일을 열 수도 있습니다">
+            <RoutineImport
+              current={routine}
+              goal={goal}
+              homeOnly={profile.equipment === 'home'}
+              onDone={() => {
+                setChoosing(false);
+                setLibrary('app');
+                window.scrollTo(0, 0);
+              }}
+            />
+          </Card>
+        )}
         {library === 'archive' && (
           <>
             <p className="small dim">
@@ -550,16 +566,20 @@ export default function Routine() {
             </div>
           </>
         )}
-        <div className="cols">
-          {visible.map((r, i) => (
-            <ProgramCard key={r.program.id} rec={r} best={i === 0} plan={plan} homeOnly={profile.equipment === 'home'} onPick={pick} />
-          ))}
-          {visible.length === 0 && <p className="small dim">이 조건에 맞는 프로그램이 없습니다. {profile.equipment === 'home' ? '해외 루틴은 대부분 헬스장 기준입니다.' : ''}</p>}
-        </div>
-        {library === 'app' && filtered.length > 3 && (
-          <button className="btn ghost block" onClick={() => setShowAll(!showAll)}>
-            {showAll ? '추천 3개만 보기' : `다른 프로그램 ${filtered.length - 3}개 더 보기`}
-          </button>
+        {library !== 'custom' && (
+          <>
+            <div className="cols">
+              {visible.map((r, i) => (
+                <ProgramCard key={r.program.id} rec={r} best={i === 0} plan={plan} homeOnly={profile.equipment === 'home'} onPick={pick} />
+              ))}
+              {visible.length === 0 && <p className="small dim">이 조건에 맞는 프로그램이 없습니다. {profile.equipment === 'home' ? '해외 루틴은 대부분 헬스장 기준입니다.' : ''}</p>}
+            </div>
+            {library === 'app' && filtered.length > 3 && (
+              <button className="btn ghost block" onClick={() => setShowAll(!showAll)}>
+                {showAll ? '추천 3개만 보기' : `다른 프로그램 ${filtered.length - 3}개 더 보기`}
+              </button>
+            )}
+          </>
         )}
         <SourcesCard />
       </>
@@ -671,6 +691,7 @@ export default function Routine() {
           + 운동일 추가
         </button>
       )}
+      <RoutineShareCard routine={routine} goal={goal} homeOnly={homeOnly} />
     </>
   );
 }
