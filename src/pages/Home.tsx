@@ -1,9 +1,7 @@
-import { useMemo } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import { MacroBars } from '../components/MacroBars';
 import { Card, Empty, Stat } from '../components/ui';
 import { SHAPE_TEXT, pbfOf } from '../lib/body';
-import { cycleProgress } from '../lib/cycle';
-import { CYCLE_PLANS } from '../data/cycles';
 import { useDerived } from '../lib/derived';
 import { dayTotals, effectiveTargets, itemCount } from '../lib/diet';
 import { evaluateRoutine, sessionsPerWeek } from '../lib/evaluate';
@@ -15,6 +13,9 @@ import { actions } from '../lib/store';
 import { weekDots, weekMessage, weeklyGoal, weekStreak } from '../lib/stats';
 import { weeklyStats } from '../lib/training';
 import { WeekDots } from '../components/WeekDots';
+
+const CycleLine = lazy(() => import('../components/cycle/CycleLine'));
+const TODAY_HINT = '오늘 운동을 타이머로 바로 시작하고, 식단 시간표와 다이어리를 한 화면에서';
 
 export default function Home() {
   const { account, data, profile, latest, previous, analysis, age, goal } = useDerived();
@@ -57,12 +58,6 @@ export default function Home() {
   const targets = effectiveTargets(data.dietTargets, analysis)!;
   const todayDiet = (data.diet ?? []).find((d) => d.date === today);
   const eaten = dayTotals(todayDiet);
-  const cyclePlan = data.cycle ? CYCLE_PLANS.find((p) => p.id === data.cycle!.planId) : undefined;
-  const cycleP = data.cycle && cyclePlan ? cycleProgress(cyclePlan, data.cycle, data.logs) : null;
-  const cycleLine = cycleP
-    ? `${cyclePlan!.short} ${cycleP.next ? `다음 추천 ${cycleP.next.week}주차 ${cycleP.next.day.part}` : '4주 완료'} · 오늘 운동 타이머 · 식단 시간표 · 다이어리`
-    : '오늘 운동을 타이머로 바로 시작하고, 식단 시간표와 다이어리를 한 화면에서';
-
   return (
     <>
       <div className="page-head">
@@ -76,7 +71,13 @@ export default function Home() {
         <div className="grow" style={{ minWidth: 0 }}>
           <div className="title-lg">오늘 하루</div>
           <p className="small dim" style={{ marginTop: 4 }}>
-            {cycleLine}
+            {data.cycle ? (
+              <Suspense fallback={TODAY_HINT}>
+                <CycleLine />
+              </Suspense>
+            ) : (
+              TODAY_HINT
+            )}
           </p>
         </div>
         <span className="btn sm primary" aria-hidden>

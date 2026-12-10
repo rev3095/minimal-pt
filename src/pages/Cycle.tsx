@@ -120,7 +120,7 @@ function PlanView({ plan }: { plan: CyclePlan }) {
                       aria-label={`${w.week}주차 ${d.label}${done ? ' 완료' : isNext ? ' 추천' : ''}`}
                     >
                       <span className="cycle-cell-day">{d.part}</span>
-                      <span className="cycle-cell-part">{d.label.split(' · ')[0]}요일 자리</span>
+                      <span className="cycle-cell-part">{d.label.split(' · ')[0]} 자리</span>
                       <span className="cycle-cell-mark">{done ? '✓ 완료' : isNext ? '추천' : `${dayBrief(d).sets}세트`}</span>
                     </button>
                   );
@@ -131,7 +131,7 @@ function PlanView({ plan }: { plan: CyclePlan }) {
         </div>
 
         {active && (
-          <details className="tips order-edit" open>
+          <details className="tips order-edit">
             <summary>
               내 순서 바꾸기 <span className="muted small">· 지금 {queue.length}개</span>
             </summary>
@@ -189,7 +189,7 @@ function PlanView({ plan }: { plan: CyclePlan }) {
           <div className="today-kicker">
             {week.week}주차 · {week.theme}
           </div>
-          <h2 className="today-title">{day.label}</h2>
+          <h2 className="today-title">{day.label.replace(/^. · /, '')}</h2>
           <div className="today-facts">
             <span>
               <b>{brief.exercises}</b>종목

@@ -3,16 +3,26 @@ import { DialogHost } from './components/Dialog';
 import { Icon, Logo } from './components/ui';
 import { useRoute, type Route } from './lib/router';
 import { useStore } from './lib/store';
-import Compare from './pages/Compare';
-import Diet from './pages/Diet';
-import Guide from './pages/Guide';
 import Home from './pages/Home';
-import InBody from './pages/InBody';
-import Log from './pages/Log';
 import Login from './pages/Login';
 import Onboarding from './pages/Onboarding';
-import Routine from './pages/Routine';
-import Settings from './pages/Settings';
+// 홈·로그인·첫 설정만 첫 묶음에 넣고, 나머지 화면은 열 때 불러온다(첫 화면 뒤 한가할 때 미리 받아 둔다)
+const loaders = {
+  inbody: () => import('./pages/InBody'),
+  routine: () => import('./pages/Routine'),
+  log: () => import('./pages/Log'),
+  guide: () => import('./pages/Guide'),
+  compare: () => import('./pages/Compare'),
+  settings: () => import('./pages/Settings'),
+  diet: () => import('./pages/Diet'),
+};
+const InBody = lazy(loaders.inbody);
+const Routine = lazy(loaders.routine);
+const Log = lazy(loaders.log);
+const Guide = lazy(loaders.guide);
+const Compare = lazy(loaders.compare);
+const Settings = lazy(loaders.settings);
+const Diet = lazy(loaders.diet);
 // 운동 백과는 데이터가 커서 열 때 불러온다(서비스 워커가 미리 캐시하므로 오프라인에서도 열림)
 const Wiki = lazy(() => import('./pages/Wiki'));
 // 운동 현황은 소모 칼로리에 백과의 종목 데이터를 쓰므로 함께 나중에 불러온다
@@ -47,17 +57,41 @@ function useRouteFocus(route: Route, ready: boolean) {
       first.current = false;
       return;
     }
-    const h1 = document.querySelector<HTMLElement>('main h1');
-    if (!h1) return;
-    h1.setAttribute('tabindex', '-1');
-    h1.focus({ preventScroll: true });
+    // 나중에 불러오는 화면은 제목이 조금 늦게 나타나고, 그동안 앞 화면이 숨은 채 남아 있으므로 지금 화면의 제목만 잠깐(최대 3초) 기다린다
+    let timer = 0;
+    let tries = 0;
+    const focus = () => {
+      const h1 = document.querySelector<HTMLElement>(`main .page[data-route="${route}"] h1`);
+      if (h1) {
+        h1.setAttribute('tabindex', '-1');
+        h1.focus({ preventScroll: true });
+      } else if (tries++ < 60) timer = window.setTimeout(focus, 50);
+    };
+    focus();
+    return () => window.clearTimeout(timer);
   }, [route, ready]);
+}
+
+/** 첫 화면을 그린 뒤 한가할 때 다른 화면 묶음을 미리 받아 두어, 탭을 눌렀을 때 기다리지 않게 한다 */
+function usePrefetchPages(ready: boolean) {
+  useEffect(() => {
+    if (!ready) return;
+    const run = () => Object.values(loaders).forEach((load) => void load().catch(() => {}));
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(run, { timeout: 4000 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const id = window.setTimeout(run, 1500);
+    return () => window.clearTimeout(id);
+  }, [ready]);
 }
 
 export default function App() {
   const { account, data } = useStore();
   const route = useRoute();
   useRouteFocus(route, !!account && !!data.profile);
+  usePrefetchPages(!!account && !!data.profile);
 
   if (!account) return <Login />;
   if (!data.profile) return <Onboarding />;
@@ -106,7 +140,7 @@ export default function App() {
       <main className="main" id="main" tabIndex={-1}>
         <Suspense fallback={<p className="small dim">불러오는 중…</p>}>
           {/* 화면이 바뀔 때마다 살짝 떠오르며 나타난다 */}
-          <div className="page" key={route}>
+          <div className="page" key={route} data-route={route}>
             <Page />
           </div>
         </Suspense>

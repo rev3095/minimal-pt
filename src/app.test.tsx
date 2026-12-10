@@ -100,7 +100,8 @@ describe('샘플 데이터로 주요 화면', () => {
     expect(await screen.findByText('하루 목표')).toBeTruthy();
     // 화면이 바뀌면 탭 제목이 바뀌고 초점이 새 화면 제목으로 간다(키보드·화면 낭독기)
     expect(document.title).toBe('가이드 · Minimal PT');
-    expect(document.activeElement?.tagName).toBe('H1');
+    // 나중에 불러오는 화면이라 초점은 제목이 나타난 뒤 옮겨진다
+    await waitFor(() => expect(document.activeElement?.tagName).toBe('H1'));
     expect(screen.getByText('본문으로 건너뛰기')).toBeTruthy();
     await u.click(screen.getByRole('button', { name: '운동 원칙' }));
     expect(await screen.findByText('세트 강도: 실패까지 갈 필요는 없다')).toBeTruthy();

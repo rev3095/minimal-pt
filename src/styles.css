@@ -2498,6 +2498,7 @@ main h1:focus-visible {
 .cycle-cell-day {
   font-size: 13px;
   font-weight: 650;
+  word-break: keep-all;
 }
 .cycle-cell-part {
   font-size: 12px;
@@ -3429,4 +3430,7 @@ li.checked .tl-title {
 .module-chip.on span {
   color: inherit;
   opacity: 0.8;
+}
+.order-edit > summary {
+  font-weight: 650;
 }
