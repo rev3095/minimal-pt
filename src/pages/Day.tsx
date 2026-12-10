@@ -8,7 +8,7 @@ import { ask } from '../components/Dialog';
 import { Segmented } from '../components/ui';
 import { BULK_FOODS, BULK_MEALS, BULK_RULES, CYCLE_PLANS } from '../data/cycles';
 import { unlockAudio } from '../lib/beep';
-import { cycleGrid, cycleToday, cycleWeekOf, dayBrief, startCycleRun, WEEKDAY_LABEL, weekdayOf, type CycleDay, type CyclePlan, type RestPick } from '../lib/cycle';
+import { cycleDayName, cycleProgress, dayBrief, findModule, startCycleRun, WEEKDAY_LABEL, weekdayOf, type CycleDay, type CyclePlan, type RestPick } from '../lib/cycle';
 import { currentIndex, diaryOn, durationText, shiftMeals, toggleMeal } from '../lib/diary';
 import { isoDate, parseDate } from '../lib/format';
 import { actions, useStore } from '../lib/store';
@@ -47,7 +47,7 @@ function ChoosePlan() {
     <section className="card today-card">
       <div className="today-kicker">오늘 운동</div>
       <h2 className="today-title">프로그램을 골라 시작하세요</h2>
-      <p className="small dim">받은 PT 프로그램을 4주 동안 요일별로 안내합니다. 이번 주가 1주차가 됩니다.</p>
+      <p className="small dim">받은 PT 프로그램을 모듈(하루치 운동)로 나눠 차례로 추천합니다. 요일과 상관없이 오늘 하고 싶은 모듈을 골라도 됩니다.</p>
       <div className="plan-pick">
         {CYCLE_PLANS.map((p) => (
           <button key={p.id} type="button" className="plan-option" onClick={() => start(p)}>
@@ -143,80 +143,141 @@ function WorkoutSection() {
   const { data } = useStore();
   const today = isoDate();
   const diary = diaryOn(data.diary, today);
-  const [other, setOther] = useState<string | null>(null);
+  const [pick, setPick] = useState<{ week: number; dayId: string } | null>(null);
+  const [more, setMore] = useState(false);
   if (!data.cycle) return <ChoosePlan />;
   const plan = planOf(data.cycle.planId);
-  const t = cycleToday(plan, data.cycle, data.logs, today);
-  const week = cycleWeekOf(data.cycle.startedAt, today);
+  const p = cycleProgress(plan, data.cycle, data.logs);
 
-  if (week > 4)
+  if (!p.next && !pick)
     return (
       <section className="card today-card">
         <div className="today-kicker">오늘 운동 · {plan.short}</div>
         <h2 className="today-title">4주 사이클을 마쳤습니다</h2>
         <p className="small dim">
-          {t.done}/{t.total}일 했습니다. 3주차에 잰 최대 무게를 기준으로 1주차 무게를 올려 다시 시작하세요.
+          {p.done}/{p.total}개 했습니다. 3주차에 잰 최대 무게를 기준으로 1주차 무게를 올려 다시 시작하세요.
         </p>
         <button className="btn primary big block" style={{ marginTop: 12 }} onClick={() => actions.setCycle({ planId: plan.id, startedAt: today })}>
-          이번 주부터 다시 시작
+          처음부터 다시 시작
         </button>
       </section>
     );
 
-  const weekDays = plan.weeks.find((w) => w.week === week)!.days;
-  const picked = other ? weekDays.find((d) => d.id === other) : null;
-  if (picked) return <TodayWorkout plan={plan} week={week} day={picked} label="골라서 하는 운동" />;
-  if (t.day) return <TodayWorkout plan={plan} week={week} day={t.day} />;
-
+  // 오늘 이미 사이클 운동을 끝냈으면 완료를 먼저 보여 주고, 더 하고 싶으면 고를 수 있게 한다
+  const names = new Set(plan.weeks.flatMap((w) => w.days.map((d) => cycleDayName(plan, w.week, d))));
+  const doneLog = data.logs.find((l) => l.date === today && names.has(l.dayName));
   const doneToday = diary?.workout;
-  const doneCell = cycleGrid(plan, data.cycle, data.logs, today)
-    .flat()
-    .find((c) => c.date === today && c.status === 'done');
+  if ((doneLog || doneToday) && !pick && !more)
+    return (
+      <section className="card today-card">
+        <div className="today-kicker">
+          오늘 운동 · {plan.short} · {p.done}/{p.total}개 완료
+        </div>
+        <h2 className="today-title">
+          <span aria-hidden>✓ </span>오늘 운동 완료
+        </h2>
+        {doneToday && (
+          <div className="today-facts">
+            <span>
+              <b>{durationText(doneToday.seconds)}</b>
+            </span>
+            <span>
+              <b>{doneToday.sets}</b>세트
+            </span>
+            <span>
+              볼륨 <b>{doneToday.volume.toLocaleString('ko-KR')}</b>kg
+            </span>
+          </div>
+        )}
+        <p className="small dim">{doneToday?.name ?? doneLog?.dayName}</p>
+        {p.next && (
+          <p className="today-goal">
+            <span className="key-point-label">다음 추천</span>
+            {p.next.week}주차 · {p.next.day.part}
+          </p>
+        )}
+        <button className="btn ghost block" style={{ marginTop: 12 }} onClick={() => setMore(true)}>
+          모듈 하나 더 하기
+        </button>
+      </section>
+    );
+
+  const chosen = pick ? findModule(plan, pick.week, pick.dayId) : null;
+  const week = chosen ? pick!.week : p.next!.week;
+  const day = chosen ?? p.next!.day;
+  const isRecommended = !chosen || (p.next?.week === pick!.week && p.next.dayId === pick!.dayId);
   return (
-    <section className="card today-card">
-      <div className="today-kicker">
-        오늘 운동 · {plan.short} {week}주차
+    <>
+      <ModulePicker plan={plan} progress={p} current={{ week, dayId: day.id }} onPick={(w, d) => setPick({ week: w, dayId: d })} />
+      <TodayWorkout plan={plan} week={week} day={day} label={isRecommended ? `추천 · ${p.done + 1}번째` : '직접 고른 운동'} />
+    </>
+  );
+}
+
+/** 오늘 할 모듈 고르기: 순서상 남은 모듈을 칩으로, 나머지는 '전체 모듈'에서 */
+function ModulePicker({
+  plan,
+  progress,
+  current,
+  onPick,
+}: {
+  plan: CyclePlan;
+  progress: ReturnType<typeof cycleProgress>;
+  current: { week: number; dayId: string };
+  onPick: (week: number, dayId: string) => void;
+}) {
+  const left = progress.rows.filter((r) => r.status !== 'done');
+  const seen = new Set<string>();
+  const chips = left.filter((r) => {
+    const k = `${r.week}-${r.dayId}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  return (
+    <section className="card module-pick">
+      <div className="card-head">
+        <div>
+          <h2>오늘 할 모듈</h2>
+          <div className="sub">
+            추천은 내 순서의 다음 모듈입니다. 다른 걸 먼저 해도 됩니다 · {progress.done}/{progress.total}개 완료
+          </div>
+        </div>
+        <a className="btn sm ghost" href={`#/cycle?tab=${plan.id}`}>
+          순서 바꾸기 ›
+        </a>
       </div>
-      {doneToday || doneCell ? (
-        <>
-          <h2 className="today-title">
-            <span aria-hidden>✓ </span>오늘 운동 완료
-          </h2>
-          {doneToday ? (
-            <div className="today-facts">
+      <div className="module-chips" role="group" aria-label="남은 모듈">
+        {chips.slice(0, 8).map((r) => {
+          const on = r.week === current.week && r.dayId === current.dayId;
+          return (
+            <button key={r.id} type="button" className={`module-chip${on ? ' on' : ''}`} aria-pressed={on} onClick={() => onPick(r.week, r.dayId)}>
+              <b>{r.day.part}</b>
               <span>
-                <b>{durationText(doneToday.seconds)}</b>
+                {r.week}주차{r.status === 'next' ? ' · 추천' : ''}
               </span>
-              <span>
-                <b>{doneToday.sets}</b>세트
-              </span>
-              <span>
-                볼륨 <b>{doneToday.volume.toLocaleString('ko-KR')}</b>kg
-              </span>
-            </div>
-          ) : null}
-          <p className="small dim">{doneToday?.name ?? `${plan.short} ${week}주차 ${doneCell!.day.label}`}</p>
-        </>
-      ) : (
-        <>
-          <h2 className="today-title">오늘은 쉬는 날</h2>
-          <p className="small dim">근육은 쉬는 동안 자랍니다. 식단을 챙기고 푹 주무세요.</p>
-        </>
-      )}
-      {t.next && (
-        <p className="today-goal">
-          <span className="key-point-label">다음 운동</span>
-          {md(t.next.date)} · {t.next.day.label}
-        </p>
-      )}
-      <label className="field" style={{ marginTop: 12 }}>
-        <span>그래도 오늘 운동하기</span>
-        <select className="input" value="" onChange={(e) => setOther(e.target.value || null)}>
-          <option value="">이번 주 운동 고르기…</option>
-          {weekDays.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.label}
-            </option>
+            </button>
+          );
+        })}
+      </div>
+      <label className="field" style={{ marginTop: 10 }}>
+        <span>전체 모듈에서 고르기</span>
+        <select
+          className="input"
+          value={`${current.week}|${current.dayId}`}
+          onChange={(e) => {
+            const [w, d] = e.target.value.split('|');
+            onPick(Number(w), d!);
+          }}
+        >
+          {plan.weeks.map((w) => (
+            <optgroup key={w.week} label={`${w.week}주차 · ${w.theme}`}>
+              {w.days.map((d) => (
+                <option key={d.id} value={`${w.week}|${d.id}`}>
+                  {d.part} ({d.label.split(' · ')[0]}요일 자리)
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
       </label>
@@ -395,7 +456,7 @@ export default function Day() {
           <p>{md(today)} · 운동 · 식단 · 다이어리</p>
         </div>
         <a className="btn sm ghost" href="#/cycle">
-          4주 달력 ›
+          4주 사이클 ›
         </a>
       </div>
       <WorkoutSection />

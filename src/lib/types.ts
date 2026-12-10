@@ -213,7 +213,7 @@ export interface UserData {
   /** 가이드 › 유산소·HIIT에서 타이머로 한 세션 기록(P7-M15) */
   cardio?: CardioLog[];
   /** 진행 중인 4주 사이클 프로그램(cycle.ts). 없으면 시작 전 */
-  cycle?: { planId: 'weight' | 'steroid'; startedAt: string } | null;
+  cycle?: { planId: 'weight' | 'steroid'; startedAt: string; queue?: { id: string; week: number; dayId: string }[] } | null;
   /** 오늘 하루 다이어리(날짜당 하나, diary.ts) */
   diary?: DiaryEntry[];
 }

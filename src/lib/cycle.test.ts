@@ -7,11 +7,13 @@ import {
   completeSet,
   cycleCue,
   cycleDayName,
-  cycleGrid,
+  cycleProgress,
+  defaultQueue,
+  insertItem,
+  moveItem,
+  removeItem,
   cycleLog,
-  cycleToday,
   cycleView,
-  cycleWeekOf,
   defaultResult,
   nextMealIndex,
   pauseCycle,
@@ -48,34 +50,33 @@ describe('4주 사이클 데이터', () => {
   });
 });
 
-describe('주차와 달력', () => {
-  it('시작한 날이 속한 주가 1주차, 4주가 지나면 5', () => {
-    expect(cycleWeekOf('2026-12-09', '2026-12-07')).toBe(1);
-    expect(cycleWeekOf('2026-12-09', '2026-12-13')).toBe(1);
-    expect(cycleWeekOf('2026-12-09', '2026-12-14')).toBe(2);
-    expect(cycleWeekOf('2026-12-09', '2026-12-06')).toBe(0);
-    expect(cycleWeekOf('2026-12-09', '2027-01-04')).toBe(5);
+describe('모듈 순서(요일에 묶이지 않음)', () => {
+  const state = { planId: 'weight' as const, startedAt: MON };
+  it('기본 순서는 프로그램 순서, 추천은 안 한 첫 모듈', () => {
+    const p = cycleProgress(WEIGHT_PLAN, state, []);
+    expect(p.total).toBe(14);
+    expect(p.next?.day.id).toBe('w12-mon');
+    expect(p.week).toBe(1);
   });
-  it('시작한 날보다 앞선 날은 놓침이 아니라 시작 전', () => {
-    const grid = cycleGrid(WEIGHT_PLAN, { planId: 'weight', startedAt: '2026-12-10' }, [], '2026-12-10');
-    expect(grid[0]!.map((c) => c.status)).toEqual(['before', 'before', 'before', 'today']);
+  it('요일과 상관없이 아무 모듈이나 먼저 해도 된다(기록 이름으로 완료)', () => {
+    const thu = WEIGHT_PLAN.weeks[0]!.days[3]!;
+    const p = cycleProgress(WEIGHT_PLAN, state, [{ date: '2026-12-10', dayName: cycleDayName(WEIGHT_PLAN, 1, thu) }]);
+    expect(p.rows.map((r) => r.status).slice(0, 4)).toEqual(['next', 'todo', 'todo', 'done']);
+    expect(p.done).toBe(1);
   });
-  it('기록 이름으로 한 날을 찾고, 지난 날은 놓침으로 본다', () => {
-    const state = { planId: 'weight' as const, startedAt: MON };
-    const mon = WEIGHT_PLAN.weeks[0]!.days[0]!;
-    const logs = [{ date: MON, dayName: cycleDayName(WEIGHT_PLAN, 1, mon) }];
-    const grid = cycleGrid(WEIGHT_PLAN, state, logs, '2026-12-09');
-    expect(grid[0]!.map((c) => c.status)).toEqual(['done', 'missed', 'today', 'upcoming']);
-    expect(grid[1]![0]!.date).toBe('2026-12-14');
-    const t = cycleToday(WEIGHT_PLAN, state, logs, '2026-12-09');
-    expect(t.week).toBe(1);
-    expect(t.day?.id).toBe('w12-wed');
-    expect(t.done).toBe(1);
-    expect(t.total).toBe(14);
-    // 토요일은 쉬는 날: 다음 할 날은 2주차 월요일
-    const sat = cycleToday(WEIGHT_PLAN, state, logs, '2026-12-12');
-    expect(sat.day).toBeNull();
-    expect(sat.next?.date).toBe('2026-12-14');
+  it('옮기기·빼기·넣기', () => {
+    const q = defaultQueue(WEIGHT_PLAN);
+    const up = moveItem(q, q[3]!.id, -1);
+    expect(up[2]!.id).toBe(q[3]!.id);
+    expect(moveItem(q, q[0]!.id, -1)).toBe(q);
+    const less = removeItem(q, q[0]!.id);
+    expect(less).toHaveLength(13);
+    const twice = insertItem(q, 1, 'w12-mon', 0);
+    expect(twice[0]!.id).toBe('w1-w12-mon-2');
+    expect(twice).toHaveLength(15);
+    // 사용자 순서를 넣으면 그 순서대로 추천
+    const p = cycleProgress(WEIGHT_PLAN, { ...state, queue: up }, []);
+    expect(p.rows.map((r) => r.n)).toEqual(up.map((_, i) => i + 1));
   });
 });
 
@@ -145,7 +146,10 @@ describe('세트·휴식 순서와 타이머', () => {
     const mon = WEIGHT_PLAN.weeks[0]!.days[0]!;
     const st = buildSteps(mon, 'mid');
     const front = st.findIndex((s) => s.kind === 'set' && s.name === '바벨 프런트 레이즈');
-    const run = { ...startCycleRun({ planId: 'weight' as const, week: 1, dayId: mon.id, withAbs: false, pick: 'mid' as const, date: MON }, 0), results: { 0: { weight: '10', reps: '20' }, 2: { weight: '10', reps: '' }, [front]: { weight: '7.5', reps: '12' } } };
+    const run = {
+      ...startCycleRun({ planId: 'weight' as const, week: 1, dayId: mon.id, withAbs: false, pick: 'mid' as const, date: MON }, 0),
+      results: { 0: { weight: '10', reps: '20' }, 2: { weight: '10', reps: '' }, [front]: { weight: '7.5', reps: '12' } },
+    };
     expect(cycleLog(run, st, '웨이트 1주차 월 · 가슴·어깨')).toEqual({
       date: MON,
       dayName: '웨이트 1주차 월 · 가슴·어깨',

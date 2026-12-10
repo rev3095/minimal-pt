@@ -1,7 +1,7 @@
 // 4주 사이클 프로그램: 주차·날짜 계산, 세트·휴식 진행 타이머, 기록 변환, 주간 볼륨 분석.
 // 데이터는 src/data/cycles.ts. 여기 함수는 모두 순수 함수다(시각은 인자로 받는다).
 import { exerciseById } from './exercises';
-import { addDays, daysBetween, weekStart } from './format';
+import { daysBetween, weekStart } from './format';
 import type { Muscle, WorkoutLog } from './types';
 
 export type CyclePlanId = 'weight' | 'steroid';
@@ -74,72 +74,112 @@ export interface BulkMeal {
   note?: string;
 }
 
+/** 순서 목록의 한 칸: 어느 주차의 어느 날(모듈)을 할지. 같은 모듈을 두 번 넣을 수도 있어 id 를 따로 둔다 */
+export interface QueueItem {
+  id: string;
+  week: number;
+  dayId: string;
+}
+
 /** 사용자가 시작한 사이클(UserData.cycle) */
 export interface CycleState {
   planId: CyclePlanId;
-  /** 시작한 날 YYYY-MM-DD. 그 날이 속한 주가 1주차다 */
+  /** 시작한 날 YYYY-MM-DD */
   startedAt: string;
+  /** 내가 정한 순서. 없으면 프로그램 순서(1주차 첫날부터) */
+  queue?: QueueItem[];
 }
 
 export const WEEKDAY_LABEL = ['', '월', '화', '수', '목', '금', '토', '일'];
 
-// ───────── 주차·날짜 ─────────
-
-/** 오늘이 몇 주차인지. 시작 전 0, 4주가 지나면 5 */
-export function cycleWeekOf(startedAt: string, today: string): number {
-  const days = daysBetween(weekStart(startedAt), today);
-  if (days < 0) return 0;
-  return Math.min(5, Math.floor(days / 7) + 1);
-}
-
 /** 1=월 … 7=일 */
 export const weekdayOf = (date: string) => daysBetween(weekStart(date), date) + 1;
 
-export const dateOfCell = (startedAt: string, week: number, weekday: number) => addDays(weekStart(startedAt), (week - 1) * 7 + weekday - 1);
-
-/** 기록(WorkoutLog.dayName)에 남기는 이름. 이 이름으로 그날을 했는지 찾는다 */
+/** 기록(WorkoutLog.dayName)에 남기는 이름 */
 export const cycleDayName = (plan: CyclePlan, week: number, day: CycleDay) => `${plan.short} ${week}주차 ${day.label}`;
 
-/** before: 시작한 날보다 앞선 날(놓친 것으로 치지 않는다) */
-export type CellStatus = 'done' | 'today' | 'missed' | 'upcoming' | 'before';
+// ───────── 모듈 순서(요일에 묶이지 않는다) ─────────
+// 프로그램의 '날'을 모듈로 보고, 내가 정한 순서대로 하나씩 한다. 오늘은 순서상 다음 모듈을 추천하고, 아무 모듈이나 골라 할 수도 있다.
 
-export interface CycleCell {
-  week: number;
+export const itemId = (week: number, dayId: string) => `w${week}-${dayId}`;
+
+/** 프로그램 순서 그대로: 1주차 첫날 → … → 4주차 마지막 날 */
+export const defaultQueue = (plan: CyclePlan): QueueItem[] => plan.weeks.flatMap((w) => w.days.map((d) => ({ id: itemId(w.week, d.id), week: w.week, dayId: d.id })));
+
+export const findModule = (plan: CyclePlan, week: number, dayId: string) => plan.weeks.find((w) => w.week === week)?.days.find((d) => d.id === dayId);
+
+/** 저장된 순서에서 지금 프로그램에 없는 칸은 버린다 */
+export const queueOf = (plan: CyclePlan, state: Pick<CycleState, 'queue'>): QueueItem[] => (state.queue ?? defaultQueue(plan)).filter((q) => !!findModule(plan, q.week, q.dayId));
+
+/**
+ * 끝낸 칸: 시작한 날 이후 운동 기록의 이름(cycleDayName)으로 맞춘다. 요일은 보지 않는다.
+ * 같은 이름 기록 하나는 순서상 앞선 한 칸에만 쓴다(같은 모듈을 두 번 넣은 경우).
+ */
+export function doneOf(plan: CyclePlan, state: CycleState, logs: Pick<WorkoutLog, 'date' | 'dayName'>[]): Set<string> {
+  const left = new Map<string, number>();
+  for (const l of logs) if (l.date >= state.startedAt) left.set(l.dayName, (left.get(l.dayName) ?? 0) + 1);
+  const out = new Set<string>();
+  for (const q of queueOf(plan, state)) {
+    const name = cycleDayName(plan, q.week, findModule(plan, q.week, q.dayId)!);
+    const n = left.get(name) ?? 0;
+    if (n > 0) {
+      out.add(q.id);
+      left.set(name, n - 1);
+    }
+  }
+  return out;
+}
+
+export interface QueueRow extends QueueItem {
   day: CycleDay;
-  date: string;
-  status: CellStatus;
+  /** 순서 번호(1부터) */
+  n: number;
+  status: 'done' | 'next' | 'todo';
 }
 
-/** 4주 × 운동일 표. 한 날의 상태는 기록이 있으면 done, 오늘이면 today, 지났으면 missed */
-export function cycleGrid(plan: CyclePlan, state: CycleState, logs: Pick<WorkoutLog, 'date' | 'dayName'>[], today: string): CycleCell[][] {
-  const from = weekStart(state.startedAt);
-  const names = new Set(logs.filter((l) => l.date >= from).map((l) => l.dayName));
-  return plan.weeks.map((w) =>
-    w.days.map((day) => {
-      const date = dateOfCell(state.startedAt, w.week, day.weekday);
-      const status: CellStatus = names.has(cycleDayName(plan, w.week, day)) ? 'done' : date === today ? 'today' : date < state.startedAt ? 'before' : date < today ? 'missed' : 'upcoming';
-      return { week: w.week, day, date, status };
-    }),
-  );
-}
-
-export interface CycleToday {
-  /** 0 시작 전, 1–4 진행 중, 5 끝남 */
-  week: number;
-  /** 오늘 할 날. 쉬는 날이면 null */
-  day: CycleDay | null;
-  /** 다음에 할 날(오늘이 쉬는 날이거나 이미 했을 때 안내용) */
-  next: CycleCell | null;
+export interface CycleProgress {
+  rows: QueueRow[];
+  /** 추천: 순서상 아직 안 한 첫 모듈 */
+  next: QueueRow | null;
   done: number;
   total: number;
+  /** 지금 진행 중인 주차(추천 모듈의 주차, 다 끝났으면 5) */
+  week: number;
 }
 
-export function cycleToday(plan: CyclePlan, state: CycleState, logs: Pick<WorkoutLog, 'date' | 'dayName'>[], today: string): CycleToday {
-  const grid = cycleGrid(plan, state, logs, today).flat();
-  const week = cycleWeekOf(state.startedAt, today);
-  const cell = grid.find((c) => c.date === today) ?? null;
-  const next = grid.find((c) => c.status !== 'done' && c.date >= today) ?? null;
-  return { week, day: cell && cell.status !== 'done' ? cell.day : null, next, done: grid.filter((c) => c.status === 'done').length, total: grid.length };
+export function cycleProgress(plan: CyclePlan, state: CycleState, logs: Pick<WorkoutLog, 'date' | 'dayName'>[]): CycleProgress {
+  const done = doneOf(plan, state, logs);
+  let seenNext = false;
+  const rows: QueueRow[] = queueOf(plan, state).map((q, i) => {
+    const isDone = done.has(q.id);
+    const status = isDone ? 'done' : seenNext ? 'todo' : 'next';
+    if (!isDone) seenNext = true;
+    return { ...q, day: findModule(plan, q.week, q.dayId)!, n: i + 1, status };
+  });
+  const next = rows.find((r) => r.status === 'next') ?? null;
+  return { rows, next, done: rows.filter((r) => r.status === 'done').length, total: rows.length, week: next ? next.week : 5 };
+}
+
+/** 칸 하나를 위(-1)·아래(+1)로 옮긴다 */
+export function moveItem(queue: QueueItem[], id: string, dir: -1 | 1): QueueItem[] {
+  const i = queue.findIndex((q) => q.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= queue.length) return queue;
+  const out = [...queue];
+  [out[i], out[j]] = [out[j]!, out[i]!];
+  return out;
+}
+
+export const removeItem = (queue: QueueItem[], id: string) => queue.filter((q) => q.id !== id);
+
+/** 모듈을 at 자리(기본: 끝)에 넣는다. 같은 모듈이 이미 있으면 새 id 를 붙인다 */
+export function insertItem(queue: QueueItem[], week: number, dayId: string, at = queue.length): QueueItem[] {
+  const base = itemId(week, dayId);
+  let id = base;
+  for (let k = 2; queue.some((q) => q.id === id); k++) id = `${base}-${k}`;
+  const out = [...queue];
+  out.splice(Math.max(0, Math.min(at, out.length)), 0, { id, week, dayId });
+  return out;
 }
 
 // ───────── 세트·휴식 순서 ─────────
@@ -186,7 +226,20 @@ export function buildSteps(day: CycleDay, pick: RestPick, abs?: CycleDay): Cycle
   const steps: CycleStep[] = [];
   list.forEach((e, ex) => {
     e.sets.forEach((st, set) => {
-      steps.push({ kind: 'set', ex, set, of: e.sets.length, name: e.name, exerciseId: e.exerciseId, technique: e.technique, note: e.note, load: st.load, reps: st.reps, tag: st.tag, max: st.max });
+      steps.push({
+        kind: 'set',
+        ex,
+        set,
+        of: e.sets.length,
+        name: e.name,
+        exerciseId: e.exerciseId,
+        technique: e.technique,
+        note: e.note,
+        load: st.load,
+        reps: st.reps,
+        tag: st.tag,
+        max: st.max,
+      });
       const lastSet = set === e.sets.length - 1;
       if (lastSet && ex === list.length - 1) return;
       const r = restSeconds(st.rest ?? e.rest, pick);

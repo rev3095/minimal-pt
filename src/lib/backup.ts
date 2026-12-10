@@ -90,7 +90,10 @@ const userData = z.object({
       }),
     )
     .default([]),
-  cycle: z.object({ planId: z.enum(['weight', 'steroid']), startedAt: date }).nullable().default(null),
+  cycle: z
+    .object({ planId: z.enum(['weight', 'steroid']), startedAt: date, queue: z.array(z.object({ id: z.string(), week: z.number().int(), dayId: z.string() })).optional() })
+    .nullable()
+    .default(null),
   // 진행 중인 운동 초안은 기기마다 다르므로 가져오지 않는다.
 });
 

@@ -1,11 +1,25 @@
-// 4주 사이클: 프로그램 전체를 4주 달력으로 보고, 주차별 목표·분석과 날마다의 세트 표를 읽는다. 운동은 '오늘 하루'에서 타이머로 한다.
+// 4주 사이클: 프로그램의 '날'을 모듈로 보고 내 순서를 짠다(요일에 묶이지 않음). 주차별 목표·분석과 모듈마다의 세트 표를 읽는다. 운동은 '오늘 하루'에서 타이머로 한다.
 import { useMemo, useState } from 'react';
 import { ExerciseBlock } from '../components/cycle/SetTable';
 import { planOf, setRun, useCycleRun } from '../components/cycle/run';
 import { ask } from '../components/Dialog';
 import { Segmented, Stat } from '../components/ui';
 import { unlockAudio } from '../lib/beep';
-import { cycleGrid, cycleToday, dayBrief, startCycleRun, volumeTone, weekAnalysis, type CycleCell, type CyclePlan, type CyclePlanId } from '../lib/cycle';
+import {
+  cycleProgress,
+  dayBrief,
+  defaultQueue,
+  insertItem,
+  moveItem,
+  queueOf,
+  removeItem,
+  startCycleRun,
+  volumeTone,
+  weekAnalysis,
+  type CyclePlan,
+  type CyclePlanId,
+  type QueueItem,
+} from '../lib/cycle';
 import { isoDate, MUSCLE_LABEL } from '../lib/format';
 import { go } from '../lib/router';
 import { sourceById } from '../lib/sources';
@@ -17,16 +31,18 @@ const TABS: { value: CyclePlanId; label: string }[] = [
 ];
 const readTab = (): CyclePlanId | null => TABS.find((t) => location.hash.includes(`tab=${t.value}`))?.value ?? null;
 const md = (date: string) => date.slice(5).replace('-', '/');
-const CELL_MARK: Record<CycleCell['status'], string> = { done: '✓ 완료', today: '오늘', missed: '놓침', upcoming: '', before: '시작 전' };
 
 function PlanView({ plan }: { plan: CyclePlan }) {
   const { data } = useStore();
   const today = isoDate();
   const active = data.cycle?.planId === plan.id ? data.cycle : null;
-  const grid = useMemo(() => (active ? cycleGrid(plan, active, data.logs, today) : null), [plan, active, data.logs, today]);
-  const now = active ? cycleToday(plan, active, data.logs, today) : null;
+  const progress = useMemo(() => (active ? cycleProgress(plan, active, data.logs) : null), [plan, active, data.logs]);
+  const queue = active ? queueOf(plan, active) : defaultQueue(plan);
+  const saveQueue = (q: QueueItem[]) => active && actions.setCycle({ ...active, queue: q });
+  const doneCount = (week: number, dayId: string) => progress?.rows.filter((r) => r.week === week && r.dayId === dayId && r.status === 'done').length ?? 0;
+  const inQueue = (week: number, dayId: string) => queue.filter((q) => q.week === week && q.dayId === dayId).length;
 
-  const initial = now?.day ? { week: now.week, dayId: now.day.id } : now?.next ? { week: now.next.week, dayId: now.next.day.id } : { week: 1, dayId: plan.weeks[0]!.days[0]!.id };
+  const initial = progress?.next ? { week: progress.next.week, dayId: progress.next.dayId } : { week: 1, dayId: plan.weeks[0]!.days[0]!.id };
   const [sel, setSel] = useState(initial);
   const week = plan.weeks.find((w) => w.week === sel.week) ?? plan.weeks[0]!;
   const day = week.days.find((d) => d.id === sel.dayId) ?? week.days[0]!;
@@ -62,10 +78,10 @@ function PlanView({ plan }: { plan: CyclePlan }) {
           <div>
             <h2>{plan.name}</h2>
             <div className="sub">
-              {now
-                ? now.week > 4
-                  ? `4주 완료 · ${now.done}/${now.total}일`
-                  : `${now.week}주차 진행 중 · ${now.done}/${now.total}일 완료 · ${md(active!.startedAt)} 시작`
+              {progress
+                ? progress.next
+                  ? `${progress.done}/${progress.total}개 완료 · 다음 추천 ${progress.next.week}주차 ${progress.next.day.label} · ${md(active!.startedAt)} 시작`
+                  : `4주 모두 완료 · ${progress.done}/${progress.total}개`
                 : '아직 시작 전'}
             </div>
           </div>
@@ -75,33 +91,37 @@ function PlanView({ plan }: { plan: CyclePlan }) {
             </button>
           ) : (
             <button className="btn sm primary" onClick={start}>
-              이번 주부터 시작
+              시작하기
             </button>
           )}
         </div>
         <p className="lead">{plan.summary}</p>
 
-        <div className="cycle-grid" role="group" aria-label="4주 달력">
-          {plan.weeks.map((w, wi) => (
+        <h3 className="section-title" style={{ marginTop: 14 }}>
+          모듈 <span className="muted small">눌러서 내용 보기 · 요일과 상관없이 아무 날에나</span>
+        </h3>
+        <div className="cycle-grid" role="group" aria-label="운동 모듈">
+          {plan.weeks.map((w) => (
             <div key={w.week} className="cycle-week">
               <div className="cycle-week-head">
                 <b>{w.week}주차</b> <span className="muted">{w.theme}</span>
               </div>
               <div className="cycle-cells">
-                {w.days.map((d, di) => {
-                  const cell = grid?.[wi]?.[di];
+                {w.days.map((d) => {
+                  const done = doneCount(w.week, d.id);
+                  const isNext = progress?.next?.week === w.week && progress.next.dayId === d.id;
                   return (
                     <button
                       key={d.id}
                       type="button"
-                      className={`cycle-cell ${cell?.status ?? ''}`}
+                      className={`cycle-cell ${done ? 'done' : isNext ? 'today' : ''}`}
                       aria-pressed={sel.week === w.week && sel.dayId === d.id}
                       onClick={() => setSel({ week: w.week, dayId: d.id })}
-                      aria-label={`${w.week}주차 ${d.label}${cell ? ` ${md(cell.date)} ${CELL_MARK[cell.status]}` : ''}`}
+                      aria-label={`${w.week}주차 ${d.label}${done ? ' 완료' : isNext ? ' 추천' : ''}`}
                     >
-                      <span className="cycle-cell-day">{d.label.split(' · ')[0]}</span>
-                      <span className="cycle-cell-part">{d.part}</span>
-                      <span className="cycle-cell-mark">{cell ? CELL_MARK[cell.status] || md(cell.date) : `${dayBrief(d).sets}세트`}</span>
+                      <span className="cycle-cell-day">{d.part}</span>
+                      <span className="cycle-cell-part">{d.label.split(' · ')[0]}요일 자리</span>
+                      <span className="cycle-cell-mark">{done ? '✓ 완료' : isNext ? '추천' : `${dayBrief(d).sets}세트`}</span>
                     </button>
                   );
                 })}
@@ -109,6 +129,48 @@ function PlanView({ plan }: { plan: CyclePlan }) {
             </div>
           ))}
         </div>
+
+        {active && (
+          <details className="tips order-edit" open>
+            <summary>
+              내 순서 바꾸기 <span className="muted small">· 지금 {queue.length}개</span>
+            </summary>
+            <p className="tiny muted">위에서부터 차례로 추천합니다. ↑↓로 옮기고, ✕로 빼고, 모듈 카드 아래 ‘순서에 넣기’로 더할 수 있습니다.</p>
+            <ol className="order-list">
+              {(progress?.rows ?? []).map((r, i) => (
+                <li key={r.id} className={`order-row ${r.status}`}>
+                  <span className="order-n">{r.status === 'done' ? '✓' : r.n}</span>
+                  <button type="button" className="order-name" onClick={() => setSel({ week: r.week, dayId: r.dayId })}>
+                    <b>{r.day.part}</b>
+                    <span className="tiny muted">
+                      {r.week}주차 · {r.day.label.split(' · ')[0]}요일 자리{r.status === 'next' ? ' · 추천' : ''}
+                    </span>
+                  </button>
+                  <span className="order-btns">
+                    <button type="button" className="btn sm ghost" disabled={i === 0} onClick={() => saveQueue(moveItem(queue, r.id, -1))} aria-label={`${r.day.part} 위로`}>
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      className="btn sm ghost"
+                      disabled={i === queue.length - 1}
+                      onClick={() => saveQueue(moveItem(queue, r.id, 1))}
+                      aria-label={`${r.day.part} 아래로`}
+                    >
+                      ↓
+                    </button>
+                    <button type="button" className="btn sm ghost" onClick={() => saveQueue(removeItem(queue, r.id))} aria-label={`${r.day.part} 빼기`}>
+                      ✕
+                    </button>
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <button type="button" className="btn sm ghost" onClick={() => actions.setCycle({ planId: active.planId, startedAt: active.startedAt })}>
+              프로그램 순서로 되돌리기
+            </button>
+          </details>
+        )}
         <details className="tips">
           <summary>이 프로그램의 규칙</summary>
           <ul className="bullets small">
@@ -141,8 +203,19 @@ function PlanView({ plan }: { plan: CyclePlan }) {
             <span>휴식 {brief.rest}</span>
           </div>
           <button className="btn primary big block" onClick={runThis}>
-            ▶ 이 날 운동 타이머로 시작
+            ▶ 이 모듈 지금 타이머로 시작
           </button>
+          {active && (
+            <div className="row-btns" style={{ marginTop: 8 }}>
+              <button type="button" className="btn sm ghost" onClick={() => saveQueue(insertItem(queue, week.week, day.id, progress?.next ? progress.next.n - 1 : queue.length))}>
+                다음 순서로 넣기
+              </button>
+              <button type="button" className="btn sm ghost" onClick={() => saveQueue(insertItem(queue, week.week, day.id))}>
+                맨 끝에 넣기
+              </button>
+              <span className="tiny muted">순서에 {inQueue(week.week, day.id)}번 있음</span>
+            </div>
+          )}
           <div className="ex-list" style={{ marginTop: 16 }}>
             {day.exercises.map((e, i) => (
               <ExerciseBlock key={`${day.id}-${e.name}-${i}`} e={e} index={i} />
@@ -205,7 +278,7 @@ export default function Cycle() {
       <div className="page-head">
         <div>
           <h1>4주 사이클</h1>
-          <p>4주 달력 · 주차별 목표 · 날마다의 세트 표</p>
+          <p>모듈을 골라 내 순서로 · 주차별 목표 · 세트 표</p>
         </div>
         <a className="btn sm ghost" href="#/day">
           오늘 하루 ›
