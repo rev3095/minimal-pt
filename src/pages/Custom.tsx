@@ -455,7 +455,7 @@ export default function Custom() {
                     <span className="small dim">{p.summary}</span>
                     <span className="tiny muted">
                       방값 월 {won(p.rent.low)}–{won(p.rent.high)}만 원 · {FIT_TEXT[fit]}
-                      {p.hours ? ` · 용인에서 약 ${p.hours}시간` : ''}
+                      {p.hours ? ` · 용인에서 차로 약 ${hm(Math.round((p.hours * 60) / 10) * 10)}` : ''}
                     </span>
                   </span>
                   <span aria-hidden>{open ? '−' : '+'}</span>
