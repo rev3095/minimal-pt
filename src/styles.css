@@ -3434,3 +3434,156 @@ li.checked .tl-title {
 .order-edit > summary {
   font-weight: 650;
 }
+
+/* ───────── 맞춤 루틴 ───────── */
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cp-days,
+.cp-slots,
+.cp-phases,
+.cp-sports,
+.cp-places {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.cp-days > li,
+.cp-places > li {
+  border-top: 1px solid var(--grid);
+}
+.cp-day,
+.cp-place-head {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 12px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cp-day[aria-pressed='true'] {
+  background: var(--accent-wash);
+  box-shadow: inset 3px 0 0 var(--ink);
+}
+.cp-days > li.rest .cp-title {
+  color: var(--muted);
+}
+.cp-dow,
+.cp-rank {
+  font-size: 15px;
+  font-weight: 800;
+  text-align: center;
+}
+.cp-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.cp-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+.cp-num {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cp-slots > li {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 10px;
+  padding: 9px 6px;
+  border-top: 1px solid var(--grid);
+}
+.cp-slots > li.train {
+  border-radius: 10px;
+  background: var(--accent-wash);
+  border-top-color: transparent;
+}
+.cp-slots > li.train .cp-slot-title {
+  font-weight: 750;
+}
+.cp-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  color: var(--ink-2);
+}
+.cp-slot-title,
+.cp-slot-detail {
+  display: block;
+}
+.cp-phases > li {
+  padding: 10px 0;
+  border-top: 1px solid var(--grid);
+}
+.cp-sports > li {
+  padding: 12px 0;
+  border-top: 1px solid var(--grid);
+}
+.cp-kcal {
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.cp-bar {
+  height: 6px;
+  margin: 6px 0;
+  border-radius: 3px;
+  background: var(--track);
+}
+.cp-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--axis);
+}
+.cp-sports > li.chosen .cp-bar > span {
+  background: var(--ink);
+}
+.cp-caution {
+  margin-top: 4px;
+  font-weight: 600;
+}
+.cp-place-body {
+  padding: 0 6px 14px 44px;
+}
+.cp-dl {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 6px 10px;
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.cp-dl dt {
+  color: var(--muted);
+}
+.cp-dl dd {
+  margin: 0;
+}
+.cp-dl ul {
+  margin: 0;
+  padding-left: 16px;
+}
+.cp-place-body a {
+  color: inherit;
+  text-decoration: underline;
+}
+@media (max-width: 560px) {
+  .cp-place-body {
+    padding-left: 6px;
+  }
+}

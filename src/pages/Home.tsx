@@ -104,6 +104,18 @@ export default function Home() {
         </span>
       </a>
 
+      <a className="card entry-link" href="#/custom">
+        <div className="grow" style={{ minWidth: 0 }}>
+          <div className="title-lg">맞춤 루틴</div>
+          <p className="small dim" style={{ marginTop: 4 }}>
+            목표 체중·기간·종목을 넣으면 주간 계획과 지낼 곳까지
+          </p>
+        </div>
+        <span className="btn sm" aria-hidden>
+          만들기 ›
+        </span>
+      </a>
+
       <div className="cols">
         <div className="stack">
           <Card>

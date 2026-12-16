@@ -123,6 +123,10 @@ export const actions = {
   setCycle(cycle: UserData['cycle']) {
     patch({ cycle });
   },
+  /** 맞춤 루틴 조건을 저장한다(null 이면 지운다) */
+  setCustom(custom: UserData['custom']) {
+    patch({ custom });
+  },
   /** 그날 다이어리를 고친다(없으면 만든다). 바꿀 항목만 넘긴다 */
   saveDiary(date: string, change: Partial<Omit<DiaryEntry, 'id' | 'date'>>) {
     patch({ diary: upsertDiary(state.data.diary ?? [], date, change, uid) });

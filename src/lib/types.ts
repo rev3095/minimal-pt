@@ -216,6 +216,27 @@ export interface UserData {
   cycle?: { planId: 'weight' | 'steroid'; startedAt: string; queue?: { id: string; week: number; dayId: string }[] } | null;
   /** 오늘 하루 다이어리(날짜당 하나, diary.ts) */
   diary?: DiaryEntry[];
+  /** 맞춤 루틴 화면에 넣은 조건(custom.ts). 없으면 아직 안 만든 것 */
+  custom?: CustomPlan | null;
+}
+
+/** 맞춤 루틴 조건. 계산은 custom.ts 가 한다(종목 id 는 custom.ts 의 SportId) */
+export interface CustomPlan {
+  sex: Sex;
+  age: number;
+  heightCm: number;
+  weightKg: number;
+  targetKg: number;
+  /** 기간(주) */
+  weeks: number;
+  /** 하루에 운동에 쓸 수 있는 시간 */
+  hoursPerDay: number;
+  priority: 'fat' | 'balance' | 'muscle';
+  level: Level;
+  sports: string[];
+  where: 'kr' | 'abroad' | 'any';
+  /** 한 달 방값 예산(만원) */
+  rentBudget: number;
 }
 
 /** 하루 다이어리: 컨디션·운동 소감·먹은 끼니. 운동을 안 한 날도 쓸 수 있다 */
@@ -254,4 +275,4 @@ export interface CardioLog {
   met?: string;
 }
 
-export const emptyData = (): UserData => ({ profile: null, inbody: [], routine: null, logs: [], draft: null, dietTargets: null, diet: [], myFoods: [], dietTemplates: [], cardio: [], cycle: null, diary: [] });
+export const emptyData = (): UserData => ({ profile: null, inbody: [], routine: null, logs: [], draft: null, dietTargets: null, diet: [], myFoods: [], dietTemplates: [], cardio: [], cycle: null, diary: [], custom: null });
